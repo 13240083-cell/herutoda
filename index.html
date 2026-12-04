@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ヘルトダ - 中学生専用 校内掲示板</title>
+    <meta name="description" content="中学生みんなで助け合う匿名勉強＆悩み相談掲示板「ヘルトダ」。定期テスト対策、部活、高校受験、学校生活の相談を付箋で気軽に共有できます。">
+    <meta name="keywords" content="ヘルトダ,中学生,掲示板,勉強相談,悩み相談,定期テスト,高校受験">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Noto Sans JP & Zen Maru Gothic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #d6c2a8;
+            background-image: radial-gradient(#b59d7e 1.5px, transparent 1.5px);
+            background-size: 22px 22px;
+            color: #1e293b;
+        }
+        .font-round {
+            font-family: 'Zen Maru Gothic', 'Noto Sans JP', sans-serif;
+        }
+        /* メインボードの枠と質感 */
+        .bulletin-board {
+            background-color: #e8dec8;
+            border: 8px solid #6b4c35;
+            box-shadow: 0 12px 28px rgba(45, 30, 18, 0.25), inset 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+        /* 検索・フィルターカードの縁取り */
+        .filter-panel {
+            background-color: #ffffff;
+            border: 2.5px solid #e2c044;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+        }
+        /* 検索バーの枠線 */
+        .search-bar-wrap {
+            background-color: #ffffff;
+            border: 2.5px solid #e2c044;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+        /* ミニ黒板カード */
+        .mini-chalkboard {
+            background-color: #1c3d2e;
+            border: 4px solid #6b4c35;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+        }
+        /* 付箋カード本体 */
+        .sticky-note {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+            box-shadow: 3px 5px 10px rgba(0, 0, 0, 0.12);
+        }
+        .sticky-note:hover {
+            transform: translateY(-4px) scale(1.015) rotate(0deg) !important;
+            box-shadow: 6px 12px 20px rgba(0, 0, 0, 0.18);
+            z-index: 10;
+        }
+        /* 半透明セロハンテープ風パーツ */
+        .sticky-tape {
+            background-color: rgba(255, 255, 255, 0.58);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+            backdrop-filter: blur(1px);
+        }
+        /* 画鋲ピン風パーツ */
+        .push-pin {
+            box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.3), inset -1px -1px 2px rgba(0, 0, 0, 0.25), inset 1px 1px 2px rgba(255, 255, 255, 0.7);
+        }
+        /* 方眼ノート風付箋 */
+        .note-pattern-grid {
+            background-color: #ffffff;
+            background-image:
+                linear-gradient(to right, rgba(59, 130, 246, 0.16) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(59, 130, 246, 0.16) 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+        /* ドット柄（みずたま）風付箋 */
+        .note-pattern-dots {
+            background-color: #fff5f7;
+            background-image: radial-gradient(#f9a8d4 2px, transparent 2px);
+            background-size: 14px 14px;
+        }
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(107, 76, 53, 0.35);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(107, 76, 53, 0.55);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- トップヘッダー（エメラルドグリーン） -->
+    <header class="bg-[#0e8a6b] text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-col">
+                <div class="flex items-center gap-2.5">
+                    <h1 class="text-2xl sm:text-3xl font-black tracking-tight font-round">ヘルトダ</h1>
+                    <span class="bg-[#ffd43b] text-[#1e293b] text-xs font-extrabold px-2.5 py-0.5 rounded-full shadow-sm">
+                        校内掲示板
+                    </span>
+                    <button type="button" onclick="fetchSheetData(true)" title="クリックで最新データに更新" id="sync-badge" class="bg-emerald-900/50 hover:bg-emerald-900/70 text-emerald-100 text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 transition-colors cursor-pointer">
+                        <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-300"></span>
+                        <span id="sync-text">準備中</span>
+                    </button>
+                </div>
+                <p class="text-xs sm:text-sm text-emerald-50 font-medium mt-0.5">
+                    中学生みんなで助け合う！匿名勉強＆悩み相談ボード
+                </p>
+            </div>
+
+            <button onclick="openNewPostModal()" class="bg-[#ffd43b] hover:bg-[#fcc419] active:scale-95 text-[#1e293b] font-extrabold text-sm sm:text-base px-5 py-2.5 rounded-full shadow-md transition-all flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-plus text-sm"></i>
+                <span>付箋を貼る</span>
+            </button>
+        </div>
+
+        <!-- 校内ルール帯（濃いグリーン＋黄色ライン） -->
+        <div class="bg-[#0a5c47] border-t-2 border-[#ffd43b] px-4 py-2 text-center">
+            <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm">
+                <span class="bg-[#ffd43b] text-[#1e293b] font-extrabold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                    <i class="fa-solid fa-shield-halved text-xs"></i>
+                    <span>校内ルール</span>
+                </span>
+                <span class="text-white font-bold tracking-wide">
+                    みんなが安心して使えるように、優しく思いやりのある言葉で書き込みましょう！
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツエリア -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7">
+        <div class="bulletin-board rounded-3xl p-4 sm:p-6 lg:p-7">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+
+                <!-- 左サイドバー：付箋をさがす＆ミニ黒板 -->
+                <aside class="lg:col-span-3 space-y-4">
+                    <!-- 絞り込みカード -->
+                    <div class="filter-panel rounded-2xl p-4 sm:p-5">
+                        <div class="flex items-center justify-between mb-3.5">
+                            <h2 class="text-sm sm:text-base font-extrabold text-slate-800 flex items-center gap-1.5">
+                                <i class="fa-solid fa-filter text-[#f59f00]"></i>
+                                <span>付箋をさがす</span>
+                            </h2>
+                            <button onclick="resetFilters()" class="text-xs font-bold text-emerald-700 hover:underline cursor-pointer">
+                                リセット
+                            </button>
+                        </div>
+
+                        <div class="space-y-3.5">
+                            <div>
+                                <label for="filter-category" class="block text-xs font-bold text-slate-600 mb-1">
+                                    カテゴリー
+                                </label>
+                                <select id="filter-category" onchange="renderPosts()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
+                                    <option value="all">すべてのテーマ</option>
+                                    <option value="授業・定期テスト">授業・定期テスト</option>
+                                    <option value="部活・学校生活">部活・学校生活</option>
+                                    <option value="高校受験・進路">高校受験・進路</option>
+                                    <option value="友だち・人間関係">友だち・人間関係</option>
+                                    <option value="雑談・おすすめ勉強法">雑談・おすすめ勉強法</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="filter-target" class="block text-xs font-bold text-slate-600 mb-1">
+                                    回答希望者
+                                </label>
+                                <select id="filter-target" onchange="renderPosts()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
+                                    <option value="all">誰でもOK</option>
+                                    <option value="先輩へ">先輩へ</option>
+                                    <option value="先生へ">先生へ</option>
+                                    <option value="同級生へ">同級生へ</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="filter-status" class="block text-xs font-bold text-slate-600 mb-1">
+                                    状態
+                                </label>
+                                <select id="filter-status" onchange="renderPosts()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
+                                    <option value="all">すべて表示</option>
+                                    <option value="open">受付中のみ</option>
+                                    <option value="solved">解決済みのみ</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="sort-order" class="block text-xs font-bold text-slate-600 mb-1">
+                                    並び替え
+                                </label>
+                                <select id="sort-order" onchange="renderPosts()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
+                                    <option value="newest">新着順</option>
+                                    <option value="unanswered">🙋 回答待ち優先</option>
+                                    <option value="empathy">👍 わかる！が多い順</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ミニ黒板カード -->
+                    <div class="mini-chalkboard rounded-2xl p-4 text-white">
+                        <div class="flex items-center gap-1.5 text-[#ffd43b] font-extrabold text-xs sm:text-sm mb-2">
+                            <i class="fa-solid fa-chalkboard-user"></i>
+                            <span>きょうの掲示板メモ</span>
+                        </div>
+                        <p class="text-xs leading-relaxed text-emerald-50">
+                            「わかる！」や「応援」ボタンだけでも、悩んでいる仲間の大きな励みになります。気軽にリアクションしてみよう！
+                        </p>
+                    </div>
+                </aside>
+
+                <!-- 右メインエリア：検索バー＆付箋グリッド -->
+                <section class="lg:col-span-9 space-y-5">
+                    <!-- キーワード検索バー -->
+                    <div class="search-bar-wrap rounded-2xl px-4 py-2.5 flex items-center gap-2.5">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm"></i>
+                        <input
+                            type="text"
+                            id="search-input"
+                            oninput="renderPosts()"
+                            placeholder="キーワード検索（例：英語、定期テスト、部活、高校見学）"
+                            class="w-full bg-transparent text-xs sm:text-sm font-medium text-slate-700 placeholder-slate-400 focus:outline-none"
+                        >
+                        <button id="clear-search-btn" onclick="clearSearch()" class="hidden text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer">
+                            <i class="fa-solid fa-circle-xmark"></i>
+                        </button>
+                    </div>
+
+                    <!-- 付箋カード一覧エリア -->
+                    <div id="posts-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+                        <!-- JavaScriptで付箋を描画 -->
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- 新規付箋投稿モーダル -->
+    <div id="new-post-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border-4 border-[#0e8a6b]">
+            <div class="bg-[#0e8a6b] text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+                    <i class="fa-solid fa-note-sticky text-[#ffd43b]"></i>
+                    <span>新しい付箋を貼る</span>
+                </h3>
+                <button onclick="closeNewPostModal()" class="text-white/80 hover:text-white text-lg cursor-pointer p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="new-post-form" onsubmit="handleCreatePost(event)" class="p-5 space-y-4">
+                <!-- 付箋のデザイン選択（8種類） -->
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-2">付箋のデザインをえらぶ</label>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="noteColor" value="yellow" checked class="peer sr-only">
+                            <span title="レモン" class="block w-8 h-8 rounded-full bg-[#fff176] border-2 border-slate-300 peer-checked:ring-2 peer-checked:ring-emerald-600 peer-checked:scale-110 transition-all shadow-sm"></span>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="noteColor" value="pink" class="peer sr-only">
+                            <span title="さくら" class="block w-8 h-8 rounded-full bg-[#ffadad] border-2 border-slate-300 peer-checked:ring-2 peer-checked:ring-emerald-600 peer-checked:scale-110 transition-all shadow-sm"></span>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="noteColor" value="blue" class="peer sr-only">
+                            <span title="そら色" class="block w-8 h-8 rounded-full bg-[#9bf6ff] border-2 border-slate-300 peer-checked:ring-2 peer-checked:ring-emerald-600 peer-checked:scale-110 transition-all shadow-sm"></span>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="noteColor" value="green" class="peer sr-only">
+                            <span title="ミント" class="block w-8 h-8 rounded-full bg-[#caffbf] border-2 border-slate-300 peer-checked:ring-2 peer-checked:ring-emerald-600 peer-checked:scale-110 transition-all shadow-sm"></span>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="noteColor" value="lavender" class="peer sr-only">
+                            <span title="ラベンダー" class="block w-8 h-8 rounded-full bg-[#e0c3fc] border-2 border-slate-300 peer-checked:ring-2 peer-checked:ring-emerald-600 peer-checked:scale-110 transition-all shadow-sm"></span>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="noteColor" value="orange" class="peer sr-only">
+                            <span title="みかん" class="block w-8 h-8 rounded-full bg-[#ffd6a5] border-2 border-slate-300 peer-checked:ring-2 peer-checked:ring-emerald-600 peer-checked:scale-110 transition-all shadow-sm"></span>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="noteColor" value="grid" class="peer sr-only">
+                            <span title="方眼ノート" class="block w-8 h-8 rounded-full note-pattern-grid border-2 border-slate-300 peer-checked:ring-2 peer-checked:ring-emerald-600 peer-checked:scale-110 transition-all shadow-sm"></span>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="noteColor" value="dots" class="peer sr-only">
+                            <span title="みずたま" class="block w-8 h-8 rounded-full note-pattern-dots border-2 border-slate-300 peer-checked:ring-2 peer-checked:ring-emerald-600 peer-checked:scale-110 transition-all shadow-sm"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="post-title" class="block text-xs font-extrabold text-slate-700 mb-1">
+                        タイトル（ひとことで言うと？） <span class="text-rose-500">*</span>
+                    </label>
+                    <input
+                        type="text"
+                        id="post-title"
+                        required
+                        maxlength="50"
+                        placeholder="例：英語の単語覚え方と定期テスト対策を教えてください！"
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:border-emerald-600 focus:outline-none"
+                    >
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="post-category" class="block text-xs font-extrabold text-slate-700 mb-1">カテゴリー</label>
+                        <select id="post-category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
+                            <option value="授業・定期テスト">授業・定期テスト</option>
+                            <option value="部活・学校生活">部活・学校生活</option>
+                            <option value="高校受験・進路">高校受験・進路</option>
+                            <option value="友だち・人間関係">友だち・人間関係</option>
+                            <option value="雑談・おすすめ勉強法">雑談・おすすめ勉強法</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="post-target" class="block text-xs font-extrabold text-slate-700 mb-1">誰に聞きたい？</label>
+                        <select id="post-target" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
+                            <option value="誰でも">誰でもOK</option>
+                            <option value="先輩へ">先輩へ</option>
+                            <option value="先生へ">先生へ</option>
+                            <option value="同級生へ">同級生へ</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    <div>
+                        <label for="post-grade" class="block text-xs font-extrabold text-slate-700 mb-1">あなたの学年（匿名）</label>
+                        <select id="post-grade" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
+                            <option value="中学1年生">中学1年生</option>
+                            <option value="中学2年生">中学2年生</option>
+                            <option value="中学3年生">中学3年生</option>
+                            <option value="匿名（中学生）">匿名（中学生）</option>
+                        </select>
+                    </div>
+
+                    <div class="pt-4">
+                        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                            <input type="checkbox" id="post-urgent" class="w-4 h-4 rounded text-rose-500 focus:ring-rose-500">
+                            <span class="text-xs font-extrabold text-rose-600 flex items-center gap-1">
+                                <i class="fa-solid fa-bolt"></i> お急ぎマークをつける
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="post-content" class="block text-xs font-extrabold text-slate-700 mb-1">
+                        相談・質問の内容 <span class="text-rose-500">*</span>
+                    </label>
+                    <textarea
+                        id="post-content"
+                        rows="4"
+                        required
+                        maxlength="400"
+                        placeholder="困っていることや聞きたいことを詳しく書いてみよう！（個人情報は書かないでね）"
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:border-emerald-600 focus:outline-none"
+                    ></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeNewPostModal()" class="px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">
+                        キャンセル
+                    </button>
+                    <button type="submit" class="bg-[#0e8a6b] hover:bg-[#0a6e55] text-white font-extrabold text-xs sm:text-sm px-6 py-2.5 rounded-full shadow-md transition-all flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-thumbtack"></i>
+                        <span>掲示板に貼る</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 付箋詳細＆回答モーダル -->
+    <div id="detail-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border-4 border-[#6b4c35]">
+            <!-- モーダル上部 -->
+            <div id="detail-modal-header" class="px-5 py-4 flex items-center justify-between border-b border-black/10">
+                <div id="detail-badges" class="flex flex-wrap items-center gap-1.5"></div>
+                <div class="flex items-center gap-2">
+                    <button id="detail-solve-btn" onclick="toggleSolvedFromModal()" class="text-xs font-extrabold px-3 py-1 rounded-full bg-white/80 hover:bg-white text-emerald-700 border border-emerald-300 transition-colors cursor-pointer">
+                        <i class="fa-solid fa-check"></i> 解決済みにする
+                    </button>
+                    <button onclick="requestDeletePost()" title="この付箋をはがす" class="text-slate-600 hover:text-rose-600 text-sm px-2.5 py-1 rounded-full hover:bg-white/60 transition-colors cursor-pointer">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                    <button onclick="closeDetailModal()" class="text-slate-700 hover:text-slate-950 text-lg p-1 cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 削除確認バー（カスタムUI） -->
+            <div id="delete-confirm-bar" class="hidden bg-rose-50 border-b border-rose-200 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-rose-700">この付箋を掲示板からはがしますか？</span>
+                <div class="flex items-center gap-2">
+                    <button onclick="cancelDeletePost()" class="text-xs font-bold px-3 py-1 rounded-full bg-white border border-slate-300 text-slate-600 cursor-pointer">
+                        やめる
+                    </button>
+                    <button onclick="confirmDeletePost()" class="text-xs font-extrabold px-3 py-1 rounded-full bg-rose-600 text-white cursor-pointer">
+                        はがす
+                    </button>
+                </div>
+            </div>
+
+            <!-- モーダル本文スクロールエリア -->
+            <div class="p-5 overflow-y-auto space-y-5 flex-1">
+                <!-- 質問内容 -->
+                <div id="detail-note-box" class="rounded-2xl p-5 shadow-inner">
+                    <h3 id="detail-title" class="text-lg sm:text-xl font-black text-slate-900 mb-2.5 leading-snug"></h3>
+                    <p id="detail-content" class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed mb-4"></p>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-black/10 text-xs font-bold text-slate-700">
+                        <span id="detail-grade" class="inline-flex items-center gap-1.5"></span>
+                        <div class="flex items-center gap-2">
+                            <button id="detail-empathy-btn" onclick="toggleEmpathyFromModal()" class="bg-white/90 hover:bg-white px-3 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1.5 transition-transform active:scale-95 cursor-pointer">
+                                <span>👍</span>
+                                <span>わかる！</span>
+                                <span id="detail-empathy-count" class="font-extrabold">0</span>
+                            </button>
+                            <button id="detail-cheer-btn" onclick="toggleCheerFromModal()" class="bg-white/90 hover:bg-white px-3 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1.5 transition-transform active:scale-95 cursor-pointer">
+                                <span>📣</span>
+                                <span>応援</span>
+                                <span id="detail-cheer-count" class="font-extrabold">0</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- みんなのアドバイス一覧 -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-comments text-emerald-600"></i>
+                            <span>みんなのアドバイス・返信 (<span id="detail-answer-count">0</span>)</span>
+                        </h4>
+                        <button id="ai-helper-btn" onclick="askAiHelper()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-robot"></i>
+                            <span>AI先生にヒントを聞く</span>
+                        </button>
+                    </div>
+                    <div id="detail-answers-list" class="space-y-3">
+                        <!-- 返信リストを描画 -->
+                    </div>
+                </div>
+
+                <!-- 返信フォーム -->
+                <form onsubmit="handleAddAnswer(event)" class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label for="answer-input" class="text-xs font-extrabold text-slate-700">優しいアドバイスを送る</label>
+                        <select id="answer-author" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 focus:outline-none">
+                            <option value="中学1年生">中学1年生より</option>
+                            <option value="中学2年生">中学2年生より</option>
+                            <option value="中学3年生">中学3年生より</option>
+                            <option value="先輩">先輩より</option>
+                            <option value="先生">先生より</option>
+                        </select>
+                    </div>
+                    <textarea
+                        id="answer-input"
+                        rows="3"
+                        required
+                        maxlength="300"
+                        placeholder="自分の経験やおすすめの勉強法、励ましの言葉を書いてみよう！"
+                        class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium focus:border-emerald-600 focus:outline-none"
+                    ></textarea>
+                    <div class="flex justify-end">
+                        <button type="submit" class="bg-[#0e8a6b] hover:bg-[#0a6e55] text-white font-extrabold text-xs sm:text-sm px-5 py-2 rounded-full shadow-sm transition-all flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>返信を貼る</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50 flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-message">通知メッセージ</span>
+    </div>
+
+    <script>
+        // ============================================================
+        // 【連携設定】Googleフォーム ＆ GoogleスプレッドシートのURL
+        // ============================================================
+        // 1. Googleフォームの「事前入力したリンク」
+        const FORM_PREFILL_URL = "https://docs.google.com/forms/d/e/1FAIpQLSetFavivDCFwPzY-_5LuFcKacVvIUnYxF08Eo5QiIW2Fx2Glg/viewform?usp=pp_url&entry.156975937=111&entry.1665358403=222&entry.970291310=333&entry.1917519876=444&entry.1496101771=555&entry.489996012=666";
+
+        // 2. 回答がたまるGoogleスプレッドシートのURL（gid=701574180 を保持）
+        const SHEET_URL = "https://docs.google.com/spreadsheets/d/1Lsn178llsYjeTwgLz-QzuJzJyaJewBSDb1z09iKEU3I/edit?usp=sharing#gid=701574180";
+        const SHEET_ID = "1Lsn178llsYjeTwgLz-QzuJzJyaJewBSDb1z09iKEU3I";
+        const SHEET_GID = "701574180";
+        // 「ウェブに公開」で発行された専用URL（2PACX-...）
+        const PUBLISHED_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRqBqJw2C2RLS6GvQ5NX9ugNN-VjjK49HHbczhZ7HDIh7pfi50pUtdfbxe7mlljXIIsW_W_EbL5wRXL/pub?output=csv";
+
+        const STORAGE_KEY = 'herutoda_board_posts_v2';
+        const REACTIONS_KEY = 'herutoda_board_reactions_v1';
+        const DELETED_KEY = 'herutoda_board_deleted_v1';
+
+        let posts = [];
+        let deletedPostIds = new Set();
+        let activePostId = null;
+        let isInitialLoading = true;
+
+        // 付箋デザイン定義
+        const NOTE_STYLES = {
+            yellow:   { bg: 'bg-[#fff176]', headerBg: 'bg-[#fff59d]', rotate: '-rotate-1', pin: 'bg-rose-500' },
+            pink:     { bg: 'bg-[#ffadad]', headerBg: 'bg-[#ffc6c6]', rotate: 'rotate-1',  pin: 'bg-sky-500' },
+            blue:     { bg: 'bg-[#9bf6ff]', headerBg: 'bg-[#bdf9ff]', rotate: '-rotate-1', pin: 'bg-amber-500' },
+            green:    { bg: 'bg-[#caffbf]', headerBg: 'bg-[#dcffd4]', rotate: 'rotate-1',  pin: 'bg-rose-500' },
+            lavender: { bg: 'bg-[#e0c3fc]', headerBg: 'bg-[#ebd6ff]', rotate: '-rotate-1', pin: 'bg-emerald-500' },
+            orange:   { bg: 'bg-[#ffd6a5]', headerBg: 'bg-[#ffe3c2]', rotate: 'rotate-1',  pin: 'bg-indigo-500' },
+            grid:     { bg: 'note-pattern-grid', headerBg: 'bg-slate-100', rotate: '-rotate-1', pin: 'bg-blue-500' },
+            dots:     { bg: 'note-pattern-dots', headerBg: 'bg-[#ffe4ec]', rotate: 'rotate-1',  pin: 'bg-pink-500' }
+        };
+
+        // この端末で押したリアクション管理
+        const myReactions = {
+            empathy: new Set(),
+            cheer: new Set()
+        };
+
+        // 安全なストレージ操作ラッパー
+        function safeGetStorage(key) {
+            try {
+                return window.localStorage ? window.localStorage.getItem(key) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function safeSetStorage(key, value) {
+            try {
+                if (window.localStorage) {
+                    window.localStorage.setItem(key, value);
+                }
+            } catch (e) {
+                // sandbox環境では無視
+            }
+        }
+
+        function loadLocalState() {
+            try {
+                const rawReactions = safeGetStorage(REACTIONS_KEY);
+                if (rawReactions) {
+                    const parsed = JSON.parse(rawReactions);
+                    if (Array.isArray(parsed.empathy)) {
+                        parsed.empathy.forEach(id => myReactions.empathy.add(id));
+                    }
+                    if (Array.isArray(parsed.cheer)) {
+                        parsed.cheer.forEach(id => myReactions.cheer.add(id));
+                    }
+                }
+
+                const rawDeleted = safeGetStorage(DELETED_KEY);
+                if (rawDeleted) {
+                    const parsedDel = JSON.parse(rawDeleted);
+                    if (Array.isArray(parsedDel)) {
+                        parsedDel.forEach(id => deletedPostIds.add(id));
+                    }
+                }
+
+                const rawPosts = safeGetStorage(STORAGE_KEY);
+                if (rawPosts) {
+                    const parsedPosts = JSON.parse(rawPosts);
+                    if (Array.isArray(parsedPosts)) {
+                        posts = parsedPosts.filter(p => !String(p.id).startsWith('sample-') && !deletedPostIds.has(p.id));
+                    }
+                }
+            } catch (err) {
+                console.warn('ローカル状態の読み込みをスキップしました:', err);
+            }
+        }
+
+        function saveLocalPosts() {
+            safeSetStorage(STORAGE_KEY, JSON.stringify(posts));
+        }
+
+        function saveLocalReactions() {
+            safeSetStorage(REACTIONS_KEY, JSON.stringify({
+                empathy: Array.from(myReactions.empathy),
+                cheer: Array.from(myReactions.cheer)
+            }));
+        }
+
+        function saveDeletedIds() {
+            safeSetStorage(DELETED_KEY, JSON.stringify(Array.from(deletedPostIds)));
+        }
+
+        // 同期ステータス表示の更新
+        function updateSyncBadge(status, text) {
+            const dot = document.getElementById('sync-dot');
+            const label = document.getElementById('sync-text');
+            if (!dot || !label) return;
+
+            label.textContent = text;
+            dot.className = 'w-2 h-2 rounded-full';
+            if (status === 'loading') {
+                dot.classList.add('bg-amber-300', 'animate-ping');
+            } else if (status === 'ok') {
+                dot.classList.add('bg-emerald-300');
+            } else {
+                dot.classList.add('bg-slate-300');
+            }
+        }
+
+        // Googleフォームへの隠しフォーム＋iframe送信
+        function submitToGoogleForm(postData) {
+            try {
+                const urlObj = new URL(FORM_PREFILL_URL);
+                const formAction = urlObj.origin + urlObj.pathname.replace(/\/viewform$/, '/formResponse');
+
+                const entryKeys = [];
+                urlObj.searchParams.forEach((val, key) => {
+                    if (key.startsWith('entry.')) {
+                        entryKeys.push(key);
+                    }
+                });
+
+                if (entryKeys.length < 6) {
+                    return;
+                }
+
+                const iframeName = 'herutoda_form_target_' + Date.now();
+                const iframe = document.createElement('iframe');
+                iframe.name = iframeName;
+                iframe.style.display = 'none';
+                document.body.appendChild(iframe);
+
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = formAction;
+                form.target = iframeName;
+                form.style.display = 'none';
+
+                const metaValue = `${postData.color}${postData.urgent ? '|urgent' : ''}`;
+                const values = [
+                    postData.title,
+                    postData.category,
+                    postData.target,
+                    postData.grade,
+                    postData.content,
+                    metaValue
+                ];
+
+                entryKeys.slice(0, 6).forEach((entryKey, idx) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = entryKey;
+                    input.value = values[idx] || '';
+                    form.appendChild(input);
+                });
+
+                document.body.appendChild(form);
+                form.submit();
+
+                setTimeout(() => {
+                    fetchSheetData(false);
+                }, 2500);
+            } catch (err) {
+                console.warn('Googleフォーム送信エラー:', err);
+            }
+        }
+
+        // CSVテキストを2次元配列にパースする関数
+        function parseCsv(text) {
+            const rows = [];
+            let row = [];
+            let current = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < text.length; i++) {
+                const char = text[i];
+                const next = text[i + 1];
+
+                if (inQuotes) {
+                    if (char === '"' && next === '"') {
+                        current += '"';
+                        i++;
+                    } else if (char === '"') {
+                        inQuotes = false;
+                    } else {
+                        current += char;
+                    }
+                } else {
+                    if (char === '"') {
+                        inQuotes = true;
+                    } else if (char === ',') {
+                        row.push(current);
+                        current = '';
+                    } else if (char === '\r' && next === '\n') {
+                        row.push(current);
+                        rows.push(row);
+                        row = [];
+                        current = '';
+                        i++;
+                    } else if (char === '\n' || char === '\r') {
+                        row.push(current);
+                        rows.push(row);
+                        row = [];
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+            }
+            if (current.length > 0 || row.length > 0) {
+                row.push(current);
+                rows.push(row);
+            }
+            return rows;
+        }
+
+        // 取得した行データから付箋リストを構築
+        function applySheetRows(rows, manual) {
+            const sheetPosts = [];
+            if (!rows || rows.length === 0) return;
+
+            const headerRow = rows[0].map(h => String(h || '').trim());
+            const hasHeader = headerRow.some(h => h.includes('タイムスタンプ') || h.includes('種類') || h.includes('タイトル') || h.includes('本文'));
+
+            rows.forEach((cells, index) => {
+                if (index === 0 && hasHeader) return;
+                const getVal = (idx) => (cells[idx] !== undefined && cells[idx] !== null) ? String(cells[idx]).trim() : '';
+
+                const timestampStr = getVal(0);
+                let title = '';
+                let category = '授業・定期テスト';
+                let target = '誰でも';
+                let grade = '匿名（中学生）';
+                let content = '';
+                let metaRaw = '';
+
+                if (hasHeader && (headerRow[1] === '種類' || headerRow[6] === '本文')) {
+                    category = getVal(1) || '授業・定期テスト';
+                    title = getVal(3) || getVal(2) || '（無題の付箋）';
+                    grade = getVal(4) || '匿名（中学生）';
+                    target = getVal(5) || '誰でも';
+                    content = getVal(6) || getVal(3);
+                } else {
+                    title = getVal(1);
+                    category = getVal(2) || '授業・定期テスト';
+                    target = getVal(3) || '誰でも';
+                    grade = getVal(4) || '匿名（中学生）';
+                    content = getVal(5);
+                    metaRaw = getVal(6);
+                }
+
+                if (!title || title === '111' || title.includes('タイトル')) return;
+
+                let color = 'yellow';
+                let urgent = false;
+                if (metaRaw) {
+                    const parts = metaRaw.split('|');
+                    if (NOTE_STYLES[parts[0]]) color = parts[0];
+                    if (parts.includes('urgent')) urgent = true;
+                }
+
+                const postId = `sheet-${index}-${title.slice(0, 10)}`;
+                if (deletedPostIds.has(postId)) return;
+
+                const existing = posts.find(p => p.id === postId || (`${p.title}__${p.content}` === `${title}__${content || '（本文なし）'}`));
+
+                sheetPosts.push({
+                    id: postId,
+                    title: title,
+                    category: category,
+                    target: target,
+                    grade: grade,
+                    content: content || '（本文なし）',
+                    color: color,
+                    urgent: urgent,
+                    solved: existing ? Boolean(existing.solved) : false,
+                    empathy: existing ? (existing.empathy || 0) : 0,
+                    cheer: existing ? (existing.cheer || 0) : 0,
+                    createdAt: timestampStr || 'シート同期',
+                    answers: existing && Array.isArray(existing.answers) ? existing.answers : []
+                });
+            });
+
+            const sheetSignatures = new Set(sheetPosts.map(sp => `${sp.title}__${sp.content}`));
+            const localOnly = posts.filter(p => !String(p.id).startsWith('sheet-') && !sheetSignatures.has(`${p.title}__${p.content}`));
+            posts = [...sheetPosts.reverse(), ...localOnly];
+            saveLocalPosts();
+
+            updateSyncBadge('ok', `シート同期済 (${sheetPosts.length}件)`);
+            isInitialLoading = false;
+            renderPosts();
+            if (manual) showToast(`スプレッドシートと同期しました（${sheetPosts.length}件）`);
+        }
+
+        // Googleスプレッドシートからの多段フォールバック取得
+        async function fetchSheetData(manual = false) {
+            updateSyncBadge('loading', '同期中...');
+
+            const csvUrls = [
+                `${PUBLISHED_CSV_URL}&gid=${SHEET_GID}&_=${Date.now()}`,
+                `${PUBLISHED_CSV_URL}&_=${Date.now()}`,
+                `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}&_=${Date.now()}`,
+                `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}&_=${Date.now()}`
+            ];
+
+            for (const url of csvUrls) {
+                try {
+                    const res = await fetch(url, { cache: 'no-store' });
+                    if (res.ok) {
+                        const text = await res.text();
+                        if (text && !text.trim().startsWith('<!DOCTYPE') && !text.trim().startsWith('<html')) {
+                            const rows = parseCsv(text);
+                            if (rows.length > 0) {
+                                applySheetRows(rows, manual);
+                                return;
+                            }
+                        }
+                    }
+                } catch (e) {
+                    // 次のURLへフォールバック
+                }
+            }
+
+            fetchSheetViaJsonp(manual);
+        }
+
+        // JSONPによるバックアップ取得
+        function fetchSheetViaJsonp(manual = false) {
+            try {
+                const callbackName = 'herutodaSheetCallback_' + Date.now();
+                const scriptId = 'herutoda-jsonp-script';
+                const oldScript = document.getElementById(scriptId);
+                if (oldScript) oldScript.remove();
+
+                let isResolved = false;
+
+                window[callbackName] = function(response) {
+                    isResolved = true;
+                    try {
+                        if (response && response.table && Array.isArray(response.table.rows)) {
+                            const rows = response.table.rows.map(row => {
+                                const cells = row.c || [];
+                                return cells.map(c => (c && c.v !== null && c.v !== undefined) ? String(c.f || c.v) : '');
+                            });
+                            applySheetRows(rows, manual);
+                        } else {
+                            updateSyncBadge('local', 'ローカルモード');
+                            isInitialLoading = false;
+                            renderPosts();
+                            if (manual) showToast('シートの「ウェブに公開」設定を確認してください');
+                        }
+                    } catch (err) {
+                        updateSyncBadge('local', 'ローカルモード');
+                        isInitialLoading = false;
+                        renderPosts();
+                    }
+                    delete window[callbackName];
+                };
+
+                const gvizUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?gid=${SHEET_GID}&tqx=responseHandler:${callbackName}&_=${Date.now()}`;
+                const script = document.createElement('script');
+                script.id = scriptId;
+                script.src = gvizUrl;
+                script.onerror = function() {
+                    if (isResolved) return;
+                    isResolved = true;
+                    updateSyncBadge('local', 'ローカルモード');
+                    isInitialLoading = false;
+                    renderPosts();
+                    if (manual) showToast('シートに接続できませんでした');
+                    delete window[callbackName];
+                };
+                document.body.appendChild(script);
+
+                setTimeout(() => {
+                    if (!isResolved) {
+                        updateSyncBadge('local', 'ローカルモード');
+                        isInitialLoading = false;
+                        renderPosts();
+                    }
+                }, 6000);
+            } catch (err) {
+                updateSyncBadge('local', 'ローカルモード');
+                isInitialLoading = false;
+                renderPosts();
+            }
+        }
+
+        // HTMLエスケープ関数
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // トースト通知
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            if (!toast || !msgEl) return;
+            msgEl.textContent = message;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2800);
+        }
+
+        // 付箋一覧の描画
+        function renderPosts() {
+            const grid = document.getElementById('posts-grid');
+            const categoryVal = document.getElementById('filter-category').value;
+            const targetVal = document.getElementById('filter-target').value;
+            const statusVal = document.getElementById('filter-status').value;
+            const sortVal = document.getElementById('sort-order').value;
+            const searchInput = document.getElementById('search-input');
+            const keyword = searchInput.value.trim().toLowerCase();
+
+            const clearBtn = document.getElementById('clear-search-btn');
+            if (clearBtn) {
+                clearBtn.classList.toggle('hidden', keyword.length === 0);
+            }
+
+            if (isInitialLoading && posts.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white/80 rounded-3xl p-10 text-center border-2 border-dashed border-[#6b4c35]/30">
+                        <div class="text-3xl text-emerald-600 mb-3">
+                            <i class="fa-solid fa-spinner fa-spin"></i>
+                        </div>
+                        <p class="text-sm sm:text-base font-extrabold text-slate-700">掲示板の付箋を読み込んでいます...</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let filtered = posts.filter(post => {
+                if (deletedPostIds.has(post.id)) return false;
+                if (categoryVal !== 'all' && post.category !== categoryVal) return false;
+                if (targetVal !== 'all' && post.target !== targetVal) return false;
+                if (statusVal === 'open' && post.solved) return false;
+                if (statusVal === 'solved' && !post.solved) return false;
+                if (keyword) {
+                    const hay = `${post.title} ${post.content} ${post.category} ${post.grade} ${post.target}`.toLowerCase();
+                    if (!hay.includes(keyword)) return false;
+                }
+                return true;
+            });
+
+            if (sortVal === 'unanswered') {
+                filtered.sort((a, b) => (a.answers.length - b.answers.length));
+            } else if (sortVal === 'empathy') {
+                filtered.sort((a, b) => (b.empathy - a.empathy));
+            }
+
+            if (filtered.length === 0) {
+                const isTotalEmpty = posts.length === 0;
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white/85 rounded-3xl p-10 text-center border-2 border-dashed border-[#6b4c35]/30">
+                        <div class="text-4xl mb-3">📝</div>
+                        <p class="text-base font-extrabold text-slate-700 mb-1">
+                            ${isTotalEmpty ? 'まだ付箋が貼られていません' : '条件にあう付箋が見つかりませんでした'}
+                        </p>
+                        <p class="text-xs text-slate-500 mb-4">
+                            ${isTotalEmpty ? '最初の質問や相談を掲示板に貼ってみよう！' : '検索ワードや絞り込み条件を変えてみてね！'}
+                        </p>
+                        <button onclick="${isTotalEmpty ? 'openNewPostModal()' : 'resetFilters()'}" class="bg-[#ffd43b] hover:bg-[#fcc419] text-slate-900 font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-full shadow-sm cursor-pointer">
+                            ${isTotalEmpty ? '＋ 最初の付箋を貼る' : '絞り込みをリセット'}
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map((post, idx) => {
+                const style = NOTE_STYLES[post.color] || NOTE_STYLES.yellow;
+                const rotateClass = idx % 2 === 0 ? '-rotate-[0.6deg]' : 'rotate-[0.6deg]';
+                const empathyActive = myReactions.empathy.has(post.id);
+                const cheerActive = myReactions.cheer.has(post.id);
+
+                return `
+                    <article
+                        onclick="openDetailModal('${escapeHtml(post.id)}')"
+                        class="sticky-note ${style.bg} ${rotateClass} rounded-2xl p-5 pt-6 relative cursor-pointer flex flex-col justify-between border border-black/10"
+                    >
+                        <div class="sticky-tape w-20 h-5 rounded-sm absolute -top-2.5 left-1/2 -translate-x-1/2 -rotate-1 pointer-events-none"></div>
+                        <div class="push-pin ${style.pin} w-3.5 h-3.5 rounded-full absolute top-3 right-3 pointer-events-none"></div>
+
+                        <div>
+                            <div class="flex flex-wrap items-center gap-1.5 mb-2.5 pr-4">
+                                ${post.solved
+                                    ? `<span class="bg-slate-700 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">解決済</span>`
+                                    : `<span class="bg-[#0e8a6b] text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">受付中</span>`
+                                }
+                                <span class="bg-white/85 text-slate-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-black/5">
+                                    ${escapeHtml(post.category)}
+                                </span>
+                                ${post.target && post.target !== '誰でも'
+                                    ? `<span class="bg-indigo-600 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">${escapeHtml(post.target)}</span>`
+                                    : ''
+                                }
+                                ${post.urgent
+                                    ? `<span class="bg-rose-500 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"><i class="fa-solid fa-bolt text-[10px]"></i>お急ぎ</span>`
+                                    : ''
+                                }
+                            </div>
+
+                            <h3 class="text-base sm:text-[17px] font-black text-slate-900 leading-snug mb-2 line-clamp-2">
+                                ${escapeHtml(post.title)}
+                            </h3>
+
+                            <p class="text-xs sm:text-[13px] text-slate-700 leading-relaxed line-clamp-3 mb-4 whitespace-pre-line">
+                                ${escapeHtml(post.content)}
+                            </p>
+                        </div>
+
+                        <div class="pt-3 border-t border-black/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div class="flex items-center gap-1.5 text-slate-700 font-bold">
+                                <i class="fa-solid fa-user-pen text-slate-500"></i>
+                                <span>${escapeHtml(post.grade)}</span>
+                                <span class="text-slate-400">・</span>
+                                <span class="text-[11px] text-slate-500 font-medium">${escapeHtml(post.createdAt)}</span>
+                            </div>
+
+                            <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+                                <button
+                                    type="button"
+                                    onclick="toggleEmpathy('${escapeHtml(post.id)}')"
+                                    class="${empathyActive ? 'bg-amber-200 ring-2 ring-amber-400' : 'bg-white/85 hover:bg-white'} text-slate-800 font-extrabold px-2.5 py-1 rounded-full shadow-sm inline-flex items-center gap-1 transition-transform active:scale-90 cursor-pointer"
+                                >
+                                    <span>👍</span>
+                                    <span>${post.empathy}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="toggleCheer('${escapeHtml(post.id)}')"
+                                    class="${cheerActive ? 'bg-rose-200 ring-2 ring-rose-400' : 'bg-white/85 hover:bg-white'} text-slate-800 font-extrabold px-2.5 py-1 rounded-full shadow-sm inline-flex items-center gap-1 transition-transform active:scale-90 cursor-pointer"
+                                >
+                                    <span>📣</span>
+                                    <span>${post.cheer}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="openDetailModal('${escapeHtml(post.id)}')"
+                                    class="bg-white/85 hover:bg-white text-slate-800 font-extrabold px-2.5 py-1 rounded-full shadow-sm inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                    <i class="fa-regular fa-comment-dots text-emerald-700"></i>
+                                    <span>${post.answers.length}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-category').value = 'all';
+            document.getElementById('filter-target').value = 'all';
+            document.getElementById('filter-status').value = 'all';
+            document.getElementById('sort-order').value = 'newest';
+            document.getElementById('search-input').value = '';
+            renderPosts();
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            renderPosts();
+        }
+
+        function openNewPostModal() {
+            const modal = document.getElementById('new-post-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('post-title').focus();
+        }
+
+        function closeNewPostModal() {
+            const modal = document.getElementById('new-post-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleCreatePost(event) {
+            event.preventDefault();
+            const title = document.getElementById('post-title').value.trim();
+            const category = document.getElementById('post-category').value;
+            const target = document.getElementById('post-target').value;
+            const grade = document.getElementById('post-grade').value;
+            const urgent = document.getElementById('post-urgent').checked;
+            const content = document.getElementById('post-content').value.trim();
+            const colorInput = document.querySelector('input[name="noteColor"]:checked');
+            const color = colorInput ? colorInput.value : 'yellow';
+
+            if (!title || !content) return;
+
+            const newPost = {
+                id: 'local-' + Date.now(),
+                title,
+                category,
+                target,
+                grade,
+                content,
+                color,
+                urgent,
+                solved: false,
+                empathy: 0,
+                cheer: 0,
+                createdAt: 'たった今',
+                answers: []
+            };
+
+            posts.unshift(newPost);
+            saveLocalPosts();
+            submitToGoogleForm(newPost);
+
+            document.getElementById('new-post-form').reset();
+            closeNewPostModal();
+            renderPosts();
+            showToast('掲示板に新しい付箋を貼りました！');
+        }
+
+        function toggleEmpathy(postId) {
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+
+            if (myReactions.empathy.has(postId)) {
+                myReactions.empathy.delete(postId);
+                post.empathy = Math.max(0, post.empathy - 1);
+            } else {
+                myReactions.empathy.add(postId);
+                post.empathy += 1;
+            }
+            saveLocalPosts();
+            saveLocalReactions();
+            renderPosts();
+            if (activePostId === postId) renderDetailModal(post);
+        }
+
+        function toggleCheer(postId) {
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+
+            if (myReactions.cheer.has(postId)) {
+                myReactions.cheer.delete(postId);
+                post.cheer = Math.max(0, post.cheer - 1);
+            } else {
+                myReactions.cheer.add(postId);
+                post.cheer += 1;
+            }
+            saveLocalPosts();
+            saveLocalReactions();
+            renderPosts();
+            if (activePostId === postId) renderDetailModal(post);
+        }
+
+        function openDetailModal(postId) {
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+            activePostId = postId;
+            cancelDeletePost();
+            renderDetailModal(post);
+            const modal = document.getElementById('detail-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDetailModal() {
+            activePostId = null;
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderDetailModal(post) {
+            const style = NOTE_STYLES[post.color] || NOTE_STYLES.yellow;
+            const header = document.getElementById('detail-modal-header');
+            const noteBox = document.getElementById('detail-note-box');
+
+            header.className = `px-5 py-4 flex items-center justify-between border-b border-black/10 ${style.headerBg}`;
+            noteBox.className = `rounded-2xl p-5 shadow-inner border border-black/10 ${style.bg}`;
+
+            document.getElementById('detail-badges').innerHTML = `
+                ${post.solved
+                    ? `<span class="bg-slate-700 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full">解決済</span>`
+                    : `<span class="bg-[#0e8a6b] text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full">受付中</span>`
+                }
+                <span class="bg-white/90 text-slate-700 text-xs font-bold px-2.5 py-0.5 rounded-full">${escapeHtml(post.category)}</span>
+                ${post.target && post.target !== '誰でも'
+                    ? `<span class="bg-indigo-600 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full">${escapeHtml(post.target)}</span>`
+                    : ''
+                }
+                ${post.urgent
+                    ? `<span class="bg-rose-500 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-bolt"></i> お急ぎ</span>`
+                    : ''
+                }
+            `;
+
+            const solveBtn = document.getElementById('detail-solve-btn');
+            solveBtn.innerHTML = post.solved
+                ? `<i class="fa-solid fa-rotate-left"></i> 受付中に戻す`
+                : `<i class="fa-solid fa-check"></i> 解決済みにする`;
+
+            document.getElementById('detail-title').textContent = post.title;
+            document.getElementById('detail-content').textContent = post.content;
+            document.getElementById('detail-grade').innerHTML = `<i class="fa-solid fa-user-pen"></i> ${escapeHtml(post.grade)} ・ ${escapeHtml(post.createdAt)}`;
+            document.getElementById('detail-empathy-count').textContent = post.empathy;
+            document.getElementById('detail-cheer-count').textContent = post.cheer;
+            document.getElementById('detail-answer-count').textContent = post.answers.length;
+
+            const listEl = document.getElementById('detail-answers-list');
+            if (post.answers.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-slate-50 rounded-2xl p-6 text-center border border-dashed border-slate-300">
+                        <p class="text-xs sm:text-sm font-bold text-slate-500">まだ返信はありません。最初のアドバイスを送ってみよう！</p>
+                    </div>
+                `;
+            } else {
+                listEl.innerHTML = post.answers.map(ans => `
+                    <div class="${ans.isAi ? 'bg-indigo-50/90 border-indigo-200' : 'bg-amber-50/70 border-amber-200/80'} rounded-2xl p-4 border">
+                        <div class="flex items-center justify-between mb-1.5 text-xs">
+                            <span class="font-extrabold ${ans.isAi ? 'text-indigo-700' : 'text-emerald-800'} flex items-center gap-1.5">
+                                ${ans.isAi ? '<i class="fa-solid fa-robot"></i>' : '<i class="fa-solid fa-heart text-rose-400"></i>'}
+                                ${escapeHtml(ans.author)}
+                            </span>
+                            <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(ans.createdAt)}</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(ans.text)}</p>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function toggleEmpathyFromModal() {
+            if (activePostId) toggleEmpathy(activePostId);
+        }
+
+        function toggleCheerFromModal() {
+            if (activePostId) toggleCheer(activePostId);
+        }
+
+        function toggleSolvedFromModal() {
+            const post = posts.find(p => p.id === activePostId);
+            if (!post) return;
+            post.solved = !post.solved;
+            saveLocalPosts();
+            renderDetailModal(post);
+            renderPosts();
+            showToast(post.solved ? '「解決済み」にしました！' : '「受付中」に戻しました');
+        }
+
+        function handleAddAnswer(event) {
+            event.preventDefault();
+            const post = posts.find(p => p.id === activePostId);
+            if (!post) return;
+
+            const author = document.getElementById('answer-author').value;
+            const input = document.getElementById('answer-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            post.answers.push({
+                id: 'ans-' + Date.now(),
+                author,
+                text,
+                createdAt: 'たった今'
+            });
+
+            input.value = '';
+            saveLocalPosts();
+            renderDetailModal(post);
+            renderPosts();
+            showToast('優しい返信を貼りました！');
+        }
+
+        function askAiHelper() {
+            const post = posts.find(p => p.id === activePostId);
+            if (!post) return;
+
+            if (post.answers.some(a => a.isAi)) {
+                showToast('AI先生のヒントはすでに表示されています！');
+                return;
+            }
+
+            const hintsByCategory = {
+                '授業・定期テスト': '【AI先生からのアドバイス】\nまずは「ワークの間違えた問題に印をつけて3回解き直す」のが一番の近道だよ！テスト前日は新しい問題に手を出さず、印をつけた問題だけを完璧にしてみよう。応援しているよ！',
+                '部活・学校生活': '【AI先生からのアドバイス】\n部活と学校生活の両立はみんなが悩むポイントだね。まずは「帰宅後15分だけ机に向かう」など、小さな習慣から決めてみると気持ちが楽になるよ！',
+                '高校受験・進路': '【AI先生からのアドバイス】\n進路を考えるときは、通学時間や校風、興味のある部活・行事などを3つ書き出して比べてみよう！学校見学やオープンスクールに行くとイメージが一気に湧くよ。',
+                '友だち・人間関係': '【AI先生からのアドバイス】\n友だちとの関係で悩んだときは、無理に合わせすぎず、まずはあいさつや「ありがとう」を伝えるだけでも大丈夫。つらいときは一人で抱え込まず、先生や家族にも話してみてね。',
+                '雑談・おすすめ勉強法': '【AI先生からのアドバイス】\n25分集中して5分休憩する「ポモドーロ勉強法」は中学生にも大人気だよ！タイマーを使ってゲーム感覚で試してみてね。'
+            };
+
+            const advice = hintsByCategory[post.category] || hintsByCategory['授業・定期テスト'];
+
+            post.answers.push({
+                id: 'ai-' + Date.now(),
+                author: 'AI先生（サポート）',
+                text: advice,
+                createdAt: 'たった今',
+                isAi: true
+            });
+
+            saveLocalPosts();
+            renderDetailModal(post);
+            renderPosts();
+            showToast('AI先生がヒントを届けてくれました！');
+        }
+
+        function requestDeletePost() {
+            document.getElementById('delete-confirm-bar').classList.remove('hidden');
+        }
+
+        function cancelDeletePost() {
+            document.getElementById('delete-confirm-bar').classList.add('hidden');
+        }
+
+        function confirmDeletePost() {
+            if (!activePostId) return;
+            deletedPostIds.add(activePostId);
+            saveDeletedIds();
+            posts = posts.filter(p => p.id !== activePostId);
+            saveLocalPosts();
+            closeDetailModal();
+            renderPosts();
+            showToast('付箋をはがしました');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLocalState();
+            renderPosts();
+            fetchSheetData(false);
+        });
+    </script>
+</body>
+</html>
