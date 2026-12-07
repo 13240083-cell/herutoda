@@ -604,10 +604,10 @@
         }
 
         // Supabase REST API 共通ヘッダー
+        // Supabase REST API 共通ヘッダー（sb_publishable_ キー対応：apikeyのみ送信）
         function getSupabaseHeaders(extra = {}) {
             return {
                 'apikey': SUPABASE_ANON_KEY,
-                'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
                 'Content-Type': 'application/json',
                 ...extra
             };
