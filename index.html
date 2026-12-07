@@ -678,11 +678,12 @@
                 }
             } catch (err) {
                 console.warn('Supabase取得エラー:', err);
-                updateSyncBadge('error', '接続確認中');
+                const errDetail = (err && err.message) ? err.message : '通信ブロック';
+                updateSyncBadge('error', `接続エラー (${errDetail})`);
                 isInitialLoading = false;
                 renderPosts();
                 if (manual) {
-                    showToast('通信エラーが発生しました。少し待って再試行してね');
+                    showToast(`通信エラー: ${errDetail}（学校のフィルターかSQL設定を確認）`);
                 }
             }
         }
