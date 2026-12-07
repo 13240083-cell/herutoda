@@ -112,9 +112,9 @@
                     <span class="bg-[#ffd43b] text-[#1e293b] text-xs font-extrabold px-2.5 py-0.5 rounded-full shadow-sm">
                         校内掲示板
                     </span>
-                    <button type="button" onclick="fetchSheetData(true)" title="クリックで最新データに更新" id="sync-badge" class="bg-emerald-900/50 hover:bg-emerald-900/70 text-emerald-100 text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 transition-colors cursor-pointer">
+                    <button type="button" onclick="fetchPosts(true)" title="クリックで最新データに更新" id="sync-badge" class="bg-emerald-900/50 hover:bg-emerald-900/70 text-emerald-100 text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 transition-colors cursor-pointer">
                         <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-300"></span>
-                        <span id="sync-text">準備中</span>
+                        <span id="sync-text">接続中...</span>
                     </button>
                 </div>
                 <p class="text-xs sm:text-sm text-emerald-50 font-medium mt-0.5">
@@ -500,26 +500,18 @@
 
     <script>
         // ============================================================
-        // 【連携設定】Googleフォーム ＆ GoogleスプレッドシートのURL
+        // 【Supabase リアルタイム全員共有設定】
         // ============================================================
-        // 1. Googleフォームの「事前入力したリンク」
-        const FORM_PREFILL_URL = "https://docs.google.com/forms/d/e/1FAIpQLSetFavivDCFwPzY-_5LuFcKacVvIUnYxF08Eo5QiIW2Fx2Glg/viewform?usp=pp_url&entry.156975937=111&entry.1665358403=222&entry.970291310=333&entry.1917519876=444&entry.1496101771=555&entry.489996012=666";
+        const SUPABASE_URL = "https://vtejfxxendspdzediaey.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_v5Edo9eAYlvoGO-3sFeVkw_SEiaJq_k";
 
-        // 2. 回答がたまるGoogleスプレッドシートのURL（gid=701574180 を保持）
-        const SHEET_URL = "https://docs.google.com/spreadsheets/d/1Lsn178llsYjeTwgLz-QzuJzJyaJewBSDb1z09iKEU3I/edit?usp=sharing#gid=701574180";
-        const SHEET_ID = "1Lsn178llsYjeTwgLz-QzuJzJyaJewBSDb1z09iKEU3I";
-        const SHEET_GID = "701574180";
-        // 「ウェブに公開」で発行された専用URL（2PACX-...）
-        const PUBLISHED_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRqBqJw2C2RLS6GvQ5NX9ugNN-VjjK49HHbczhZ7HDIh7pfi50pUtdfbxe7mlljXIIsW_W_EbL5wRXL/pub?output=csv";
-
-        const STORAGE_KEY = 'herutoda_board_posts_v2';
+        const STORAGE_KEY = 'herutoda_board_posts_v3';
         const REACTIONS_KEY = 'herutoda_board_reactions_v1';
-        const DELETED_KEY = 'herutoda_board_deleted_v1';
 
         let posts = [];
-        let deletedPostIds = new Set();
         let activePostId = null;
         let isInitialLoading = true;
+        let autoRefreshTimer = null;
 
         // 付箋デザイン定義
         const NOTE_STYLES = {
@@ -571,19 +563,11 @@
                     }
                 }
 
-                const rawDeleted = safeGetStorage(DELETED_KEY);
-                if (rawDeleted) {
-                    const parsedDel = JSON.parse(rawDeleted);
-                    if (Array.isArray(parsedDel)) {
-                        parsedDel.forEach(id => deletedPostIds.add(id));
-                    }
-                }
-
                 const rawPosts = safeGetStorage(STORAGE_KEY);
                 if (rawPosts) {
                     const parsedPosts = JSON.parse(rawPosts);
                     if (Array.isArray(parsedPosts)) {
-                        posts = parsedPosts.filter(p => !String(p.id).startsWith('sample-') && !deletedPostIds.has(p.id));
+                        posts = parsedPosts;
                     }
                 }
             } catch (err) {
@@ -602,10 +586,6 @@
             }));
         }
 
-        function saveDeletedIds() {
-            safeSetStorage(DELETED_KEY, JSON.stringify(Array.from(deletedPostIds)));
-        }
-
         // 同期ステータス表示の更新
         function updateSyncBadge(status, text) {
             const dot = document.getElementById('sync-dot');
@@ -619,286 +599,154 @@
             } else if (status === 'ok') {
                 dot.classList.add('bg-emerald-300');
             } else {
-                dot.classList.add('bg-slate-300');
+                dot.classList.add('bg-rose-300');
             }
         }
 
-        // Googleフォームへの隠しフォーム＋iframe送信
-        function submitToGoogleForm(postData) {
+        // Supabase REST API 共通ヘッダー
+        function getSupabaseHeaders(extra = {}) {
+            return {
+                'apikey': SUPABASE_ANON_KEY,
+                'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                'Content-Type': 'application/json',
+                ...extra
+            };
+        }
+
+        // タイムスタンプ整形
+        function formatDisplayDate(isoOrText) {
+            if (!isoOrText) return 'たった今';
+            const d = new Date(isoOrText);
+            if (isNaN(d.getTime())) return String(isoOrText);
+            const m = d.getMonth() + 1;
+            const day = d.getDate();
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            return `${m}/${day} ${hh}:${mm}`;
+        }
+
+        // Supabase から全員の付箋データを取得
+        async function fetchPosts(manual = false) {
+            if (manual) {
+                updateSyncBadge('loading', '更新中...');
+            }
             try {
-                const urlObj = new URL(FORM_PREFILL_URL);
-                const formAction = urlObj.origin + urlObj.pathname.replace(/\/viewform$/, '/formResponse');
-
-                const entryKeys = [];
-                urlObj.searchParams.forEach((val, key) => {
-                    if (key.startsWith('entry.')) {
-                        entryKeys.push(key);
+                const res = await fetch(
+                    `${SUPABASE_URL}/rest/v1/posts?select=*&order=inserted_at.desc`,
+                    {
+                        method: 'GET',
+                        headers: getSupabaseHeaders(),
+                        cache: 'no-store'
                     }
-                });
+                );
 
-                if (entryKeys.length < 6) {
-                    return;
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
                 }
 
-                const iframeName = 'herutoda_form_target_' + Date.now();
-                const iframe = document.createElement('iframe');
-                iframe.name = iframeName;
-                iframe.style.display = 'none';
-                document.body.appendChild(iframe);
-
-                const form = document.createElement('form');
-                form.method = 'POST';
-                form.action = formAction;
-                form.target = iframeName;
-                form.style.display = 'none';
-
-                const metaValue = `${postData.color}${postData.urgent ? '|urgent' : ''}`;
-                const values = [
-                    postData.title,
-                    postData.category,
-                    postData.target,
-                    postData.grade,
-                    postData.content,
-                    metaValue
-                ];
-
-                entryKeys.slice(0, 6).forEach((entryKey, idx) => {
-                    const input = document.createElement('input');
-                    input.type = 'hidden';
-                    input.name = entryKey;
-                    input.value = values[idx] || '';
-                    form.appendChild(input);
-                });
-
-                document.body.appendChild(form);
-                form.submit();
-
-                setTimeout(() => {
-                    fetchSheetData(false);
-                }, 2500);
-            } catch (err) {
-                console.warn('Googleフォーム送信エラー:', err);
-            }
-        }
-
-        // CSVテキストを2次元配列にパースする関数
-        function parseCsv(text) {
-            const rows = [];
-            let row = [];
-            let current = '';
-            let inQuotes = false;
-
-            for (let i = 0; i < text.length; i++) {
-                const char = text[i];
-                const next = text[i + 1];
-
-                if (inQuotes) {
-                    if (char === '"' && next === '"') {
-                        current += '"';
-                        i++;
-                    } else if (char === '"') {
-                        inQuotes = false;
-                    } else {
-                        current += char;
-                    }
-                } else {
-                    if (char === '"') {
-                        inQuotes = true;
-                    } else if (char === ',') {
-                        row.push(current);
-                        current = '';
-                    } else if (char === '\r' && next === '\n') {
-                        row.push(current);
-                        rows.push(row);
-                        row = [];
-                        current = '';
-                        i++;
-                    } else if (char === '\n' || char === '\r') {
-                        row.push(current);
-                        rows.push(row);
-                        row = [];
-                        current = '';
-                    } else {
-                        current += char;
-                    }
-                }
-            }
-            if (current.length > 0 || row.length > 0) {
-                row.push(current);
-                rows.push(row);
-            }
-            return rows;
-        }
-
-        // 取得した行データから付箋リストを構築
-        function applySheetRows(rows, manual) {
-            const sheetPosts = [];
-            if (!rows || rows.length === 0) return;
-
-            const headerRow = rows[0].map(h => String(h || '').trim());
-            const hasHeader = headerRow.some(h => h.includes('タイムスタンプ') || h.includes('種類') || h.includes('タイトル') || h.includes('本文'));
-
-            rows.forEach((cells, index) => {
-                if (index === 0 && hasHeader) return;
-                const getVal = (idx) => (cells[idx] !== undefined && cells[idx] !== null) ? String(cells[idx]).trim() : '';
-
-                const timestampStr = getVal(0);
-                let title = '';
-                let category = '授業・定期テスト';
-                let target = '誰でも';
-                let grade = '匿名（中学生）';
-                let content = '';
-                let metaRaw = '';
-
-                if (hasHeader && (headerRow[1] === '種類' || headerRow[6] === '本文')) {
-                    category = getVal(1) || '授業・定期テスト';
-                    title = getVal(3) || getVal(2) || '（無題の付箋）';
-                    grade = getVal(4) || '匿名（中学生）';
-                    target = getVal(5) || '誰でも';
-                    content = getVal(6) || getVal(3);
-                } else {
-                    title = getVal(1);
-                    category = getVal(2) || '授業・定期テスト';
-                    target = getVal(3) || '誰でも';
-                    grade = getVal(4) || '匿名（中学生）';
-                    content = getVal(5);
-                    metaRaw = getVal(6);
+                const rows = await res.json();
+                if (Array.isArray(rows)) {
+                    posts = rows.map(row => ({
+                        id: row.id,
+                        title: row.title || '（無題の付箋）',
+                        category: row.category || '授業・定期テスト',
+                        target: row.target || '誰でも',
+                        grade: row.grade || '匿名（中学生）',
+                        content: row.content || '',
+                        color: row.color || 'yellow',
+                        urgent: Boolean(row.urgent),
+                        solved: Boolean(row.solved),
+                        empathy: Number(row.empathy || 0),
+                        cheer: Number(row.cheer || 0),
+                        createdAt: formatDisplayDate(row.inserted_at || row.created_at),
+                        answers: Array.isArray(row.answers) ? row.answers : []
+                    }));
+                    saveLocalPosts();
                 }
 
-                if (!title || title === '111' || title.includes('タイトル')) return;
-
-                let color = 'yellow';
-                let urgent = false;
-                if (metaRaw) {
-                    const parts = metaRaw.split('|');
-                    if (NOTE_STYLES[parts[0]]) color = parts[0];
-                    if (parts.includes('urgent')) urgent = true;
-                }
-
-                const postId = `sheet-${index}-${title.slice(0, 10)}`;
-                if (deletedPostIds.has(postId)) return;
-
-                const existing = posts.find(p => p.id === postId || (`${p.title}__${p.content}` === `${title}__${content || '（本文なし）'}`));
-
-                sheetPosts.push({
-                    id: postId,
-                    title: title,
-                    category: category,
-                    target: target,
-                    grade: grade,
-                    content: content || '（本文なし）',
-                    color: color,
-                    urgent: urgent,
-                    solved: existing ? Boolean(existing.solved) : false,
-                    empathy: existing ? (existing.empathy || 0) : 0,
-                    cheer: existing ? (existing.cheer || 0) : 0,
-                    createdAt: timestampStr || 'シート同期',
-                    answers: existing && Array.isArray(existing.answers) ? existing.answers : []
-                });
-            });
-
-            const sheetSignatures = new Set(sheetPosts.map(sp => `${sp.title}__${sp.content}`));
-            const localOnly = posts.filter(p => !String(p.id).startsWith('sheet-') && !sheetSignatures.has(`${p.title}__${p.content}`));
-            posts = [...sheetPosts.reverse(), ...localOnly];
-            saveLocalPosts();
-
-            updateSyncBadge('ok', `シート同期済 (${sheetPosts.length}件)`);
-            isInitialLoading = false;
-            renderPosts();
-            if (manual) showToast(`スプレッドシートと同期しました（${sheetPosts.length}件）`);
-        }
-
-        // Googleスプレッドシートからの多段フォールバック取得
-        async function fetchSheetData(manual = false) {
-            updateSyncBadge('loading', '同期中...');
-
-            const csvUrls = [
-                `${PUBLISHED_CSV_URL}&gid=${SHEET_GID}&_=${Date.now()}`,
-                `${PUBLISHED_CSV_URL}&_=${Date.now()}`,
-                `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}&_=${Date.now()}`,
-                `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}&_=${Date.now()}`
-            ];
-
-            for (const url of csvUrls) {
-                try {
-                    const res = await fetch(url, { cache: 'no-store' });
-                    if (res.ok) {
-                        const text = await res.text();
-                        if (text && !text.trim().startsWith('<!DOCTYPE') && !text.trim().startsWith('<html')) {
-                            const rows = parseCsv(text);
-                            if (rows.length > 0) {
-                                applySheetRows(rows, manual);
-                                return;
-                            }
-                        }
-                    }
-                } catch (e) {
-                    // 次のURLへフォールバック
-                }
-            }
-
-            fetchSheetViaJsonp(manual);
-        }
-
-        // JSONPによるバックアップ取得
-        function fetchSheetViaJsonp(manual = false) {
-            try {
-                const callbackName = 'herutodaSheetCallback_' + Date.now();
-                const scriptId = 'herutoda-jsonp-script';
-                const oldScript = document.getElementById(scriptId);
-                if (oldScript) oldScript.remove();
-
-                let isResolved = false;
-
-                window[callbackName] = function(response) {
-                    isResolved = true;
-                    try {
-                        if (response && response.table && Array.isArray(response.table.rows)) {
-                            const rows = response.table.rows.map(row => {
-                                const cells = row.c || [];
-                                return cells.map(c => (c && c.v !== null && c.v !== undefined) ? String(c.f || c.v) : '');
-                            });
-                            applySheetRows(rows, manual);
-                        } else {
-                            updateSyncBadge('local', 'ローカルモード');
-                            isInitialLoading = false;
-                            renderPosts();
-                            if (manual) showToast('シートの「ウェブに公開」設定を確認してください');
-                        }
-                    } catch (err) {
-                        updateSyncBadge('local', 'ローカルモード');
-                        isInitialLoading = false;
-                        renderPosts();
-                    }
-                    delete window[callbackName];
-                };
-
-                const gvizUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?gid=${SHEET_GID}&tqx=responseHandler:${callbackName}&_=${Date.now()}`;
-                const script = document.createElement('script');
-                script.id = scriptId;
-                script.src = gvizUrl;
-                script.onerror = function() {
-                    if (isResolved) return;
-                    isResolved = true;
-                    updateSyncBadge('local', 'ローカルモード');
-                    isInitialLoading = false;
-                    renderPosts();
-                    if (manual) showToast('シートに接続できませんでした');
-                    delete window[callbackName];
-                };
-                document.body.appendChild(script);
-
-                setTimeout(() => {
-                    if (!isResolved) {
-                        updateSyncBadge('local', 'ローカルモード');
-                        isInitialLoading = false;
-                        renderPosts();
-                    }
-                }, 6000);
-            } catch (err) {
-                updateSyncBadge('local', 'ローカルモード');
+                updateSyncBadge('ok', `🌐 全員共有中 (${posts.length}件)`);
                 isInitialLoading = false;
                 renderPosts();
+
+                if (activePostId) {
+                    const current = posts.find(p => p.id === activePostId);
+                    if (current) renderDetailModal(current);
+                }
+
+                if (manual) {
+                    showToast(`最新の掲示板に更新しました（${posts.length}件）`);
+                }
+            } catch (err) {
+                console.warn('Supabase取得エラー:', err);
+                updateSyncBadge('error', '接続確認中');
+                isInitialLoading = false;
+                renderPosts();
+                if (manual) {
+                    showToast('通信エラーが発生しました。少し待って再試行してね');
+                }
+            }
+        }
+
+        // Supabase に新しい付箋を保存
+        async function insertPostToSupabase(post) {
+            try {
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/posts`, {
+                    method: 'POST',
+                    headers: getSupabaseHeaders({ 'Prefer': 'return=minimal' }),
+                    body: JSON.stringify({
+                        id: post.id,
+                        title: post.title,
+                        category: post.category,
+                        target: post.target,
+                        grade: post.grade,
+                        content: post.content,
+                        color: post.color,
+                        urgent: post.urgent,
+                        solved: post.solved,
+                        empathy: post.empathy,
+                        cheer: post.cheer,
+                        created_at: post.createdAt,
+                        answers: post.answers
+                    })
+                });
+                if (!res.ok) throw new Error(`Insert failed: ${res.status}`);
+                updateSyncBadge('ok', `🌐 全員共有中 (${posts.length}件)`);
+            } catch (err) {
+                console.error('Supabase投稿エラー:', err);
+                showToast('サーバーへの保存に失敗しました（SQLテーブル作成を確認してね）');
+            }
+        }
+
+        // Supabase の既存付箋を更新（いいね・解決済み・返信）
+        async function updatePostInSupabase(postId, patchData) {
+            try {
+                const res = await fetch(
+                    `${SUPABASE_URL}/rest/v1/posts?id=eq.${encodeURIComponent(postId)}`,
+                    {
+                        method: 'PATCH',
+                        headers: getSupabaseHeaders({ 'Prefer': 'return=minimal' }),
+                        body: JSON.stringify(patchData)
+                    }
+                );
+                if (!res.ok) throw new Error(`Patch failed: ${res.status}`);
+            } catch (err) {
+                console.error('Supabase更新エラー:', err);
+            }
+        }
+
+        // Supabase から付箋を削除
+        async function deletePostFromSupabase(postId) {
+            try {
+                const res = await fetch(
+                    `${SUPABASE_URL}/rest/v1/posts?id=eq.${encodeURIComponent(postId)}`,
+                    {
+                        method: 'DELETE',
+                        headers: getSupabaseHeaders({ 'Prefer': 'return=minimal' })
+                    }
+                );
+                if (!res.ok) throw new Error(`Delete failed: ${res.status}`);
+            } catch (err) {
+                console.error('Supabase削除エラー:', err);
             }
         }
 
@@ -949,14 +797,13 @@
                         <div class="text-3xl text-emerald-600 mb-3">
                             <i class="fa-solid fa-spinner fa-spin"></i>
                         </div>
-                        <p class="text-sm sm:text-base font-extrabold text-slate-700">掲示板の付箋を読み込んでいます...</p>
+                        <p class="text-sm sm:text-base font-extrabold text-slate-700">みんなの掲示板を読み込んでいます...</p>
                     </div>
                 `;
                 return;
             }
 
             let filtered = posts.filter(post => {
-                if (deletedPostIds.has(post.id)) return false;
                 if (categoryVal !== 'all' && post.category !== categoryVal) return false;
                 if (targetVal !== 'all' && post.target !== targetVal) return false;
                 if (statusVal === 'open' && post.solved) return false;
@@ -1102,7 +949,7 @@
             modal.classList.remove('flex');
         }
 
-        function handleCreatePost(event) {
+        async function handleCreatePost(event) {
             event.preventDefault();
             const title = document.getElementById('post-title').value.trim();
             const category = document.getElementById('post-category').value;
@@ -1116,7 +963,7 @@
             if (!title || !content) return;
 
             const newPost = {
-                id: 'local-' + Date.now(),
+                id: 'post-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
                 title,
                 category,
                 target,
@@ -1133,15 +980,15 @@
 
             posts.unshift(newPost);
             saveLocalPosts();
-            submitToGoogleForm(newPost);
-
             document.getElementById('new-post-form').reset();
             closeNewPostModal();
             renderPosts();
-            showToast('掲示板に新しい付箋を貼りました！');
+            showToast('みんなの掲示板に新しい付箋を貼りました！');
+
+            await insertPostToSupabase(newPost);
         }
 
-        function toggleEmpathy(postId) {
+        async function toggleEmpathy(postId) {
             const post = posts.find(p => p.id === postId);
             if (!post) return;
 
@@ -1156,9 +1003,11 @@
             saveLocalReactions();
             renderPosts();
             if (activePostId === postId) renderDetailModal(post);
+
+            await updatePostInSupabase(postId, { empathy: post.empathy });
         }
 
-        function toggleCheer(postId) {
+        async function toggleCheer(postId) {
             const post = posts.find(p => p.id === postId);
             if (!post) return;
 
@@ -1173,6 +1022,8 @@
             saveLocalReactions();
             renderPosts();
             if (activePostId === postId) renderDetailModal(post);
+
+            await updatePostInSupabase(postId, { cheer: post.cheer });
         }
 
         function openDetailModal(postId) {
@@ -1260,7 +1111,7 @@
             if (activePostId) toggleCheer(activePostId);
         }
 
-        function toggleSolvedFromModal() {
+        async function toggleSolvedFromModal() {
             const post = posts.find(p => p.id === activePostId);
             if (!post) return;
             post.solved = !post.solved;
@@ -1268,9 +1119,11 @@
             renderDetailModal(post);
             renderPosts();
             showToast(post.solved ? '「解決済み」にしました！' : '「受付中」に戻しました');
+
+            await updatePostInSupabase(post.id, { solved: post.solved });
         }
 
-        function handleAddAnswer(event) {
+        async function handleAddAnswer(event) {
             event.preventDefault();
             const post = posts.find(p => p.id === activePostId);
             if (!post) return;
@@ -1284,7 +1137,7 @@
                 id: 'ans-' + Date.now(),
                 author,
                 text,
-                createdAt: 'たった今'
+                createdAt: formatDisplayDate(new Date().toISOString())
             });
 
             input.value = '';
@@ -1292,9 +1145,11 @@
             renderDetailModal(post);
             renderPosts();
             showToast('優しい返信を貼りました！');
+
+            await updatePostInSupabase(post.id, { answers: post.answers });
         }
 
-        function askAiHelper() {
+        async function askAiHelper() {
             const post = posts.find(p => p.id === activePostId);
             if (!post) return;
 
@@ -1317,7 +1172,7 @@
                 id: 'ai-' + Date.now(),
                 author: 'AI先生（サポート）',
                 text: advice,
-                createdAt: 'たった今',
+                createdAt: formatDisplayDate(new Date().toISOString()),
                 isAi: true
             });
 
@@ -1325,6 +1180,8 @@
             renderDetailModal(post);
             renderPosts();
             showToast('AI先生がヒントを届けてくれました！');
+
+            await updatePostInSupabase(post.id, { answers: post.answers });
         }
 
         function requestDeletePost() {
@@ -1335,21 +1192,27 @@
             document.getElementById('delete-confirm-bar').classList.add('hidden');
         }
 
-        function confirmDeletePost() {
+        async function confirmDeletePost() {
             if (!activePostId) return;
-            deletedPostIds.add(activePostId);
-            saveDeletedIds();
-            posts = posts.filter(p => p.id !== activePostId);
+            const targetId = activePostId;
+            posts = posts.filter(p => p.id !== targetId);
             saveLocalPosts();
             closeDetailModal();
             renderPosts();
             showToast('付箋をはがしました');
+
+            await deletePostFromSupabase(targetId);
         }
 
         window.addEventListener('DOMContentLoaded', () => {
             loadLocalState();
             renderPosts();
-            fetchSheetData(false);
+            fetchPosts(false);
+
+            // 10秒ごとに自動で最新データと同期
+            autoRefreshTimer = setInterval(() => {
+                fetchPosts(false);
+            }, 10000);
         });
     </script>
 </body>
