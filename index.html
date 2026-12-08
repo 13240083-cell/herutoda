@@ -116,6 +116,10 @@
                         <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-300"></span>
                         <span id="sync-text">接続中...</span>
                     </button>
+                    <button type="button" onclick="openAdminModal()" title="管理者モード切替" id="admin-badge" class="bg-emerald-900/40 hover:bg-emerald-900/70 text-emerald-100/80 text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 transition-colors cursor-pointer">
+                        <i id="admin-icon" class="fa-solid fa-lock text-[10px]"></i>
+                        <span id="admin-text">管理</span>
+                    </button>
                 </div>
                 <p class="text-xs sm:text-sm text-emerald-50 font-medium mt-0.5">
                     中学生みんなで助け合う！匿名勉強＆悩み相談ボード
@@ -405,7 +409,7 @@
                     <button id="detail-solve-btn" onclick="toggleSolvedFromModal()" class="text-xs font-extrabold px-3 py-1 rounded-full bg-white/80 hover:bg-white text-emerald-700 border border-emerald-300 transition-colors cursor-pointer">
                         <i class="fa-solid fa-check"></i> 解決済みにする
                     </button>
-                    <button onclick="requestDeletePost()" title="この付箋をはがす" class="text-slate-600 hover:text-rose-600 text-sm px-2.5 py-1 rounded-full hover:bg-white/60 transition-colors cursor-pointer">
+                    <button id="detail-delete-btn" onclick="requestDeletePost()" title="この付箋をはがす" class="text-slate-600 hover:text-rose-600 text-sm px-2.5 py-1 rounded-full hover:bg-white/60 transition-colors cursor-pointer">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                     <button onclick="closeDetailModal()" class="text-slate-700 hover:text-slate-950 text-lg p-1 cursor-pointer">
@@ -511,6 +515,60 @@
         <span id="toast-message">通知メッセージ</span>
     </div>
 
+    <!-- 管理者パスコード入力モーダル -->
+    <div id="admin-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl border-4 border-[#0e8a6b]">
+            <div class="bg-[#0e8a6b] text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-[#ffd43b]"></i>
+                    <span>管理者モード</span>
+                </h3>
+                <button onclick="closeAdminModal()" class="text-white/80 hover:text-white text-lg cursor-pointer p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="admin-login-box" class="p-5 space-y-3.5">
+                <p class="text-xs text-slate-600 font-bold leading-relaxed">
+                    管理者用のパスコードを入力すると、すべての付箋のはがし・解決操作ができるようになります。
+                </p>
+                <input
+                    type="password"
+                    id="admin-pass-input"
+                    maxlength="20"
+                    placeholder="パスコードを入力"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();verifyAdminPass();}"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold focus:border-emerald-600 focus:outline-none"
+                >
+                <p id="admin-error-msg" class="hidden text-xs font-extrabold text-rose-600">パスコードが違います</p>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">
+                        閉じる
+                    </button>
+                    <button type="button" onclick="verifyAdminPass()" class="bg-[#0e8a6b] hover:bg-[#0a6e55] text-white font-extrabold text-xs px-5 py-2 rounded-full shadow-sm cursor-pointer">
+                        認証する
+                    </button>
+                </div>
+            </div>
+            <div id="admin-active-box" class="hidden p-5 space-y-3.5">
+                <p class="text-xs text-emerald-700 font-extrabold flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span>現在「管理者モード」が有効です</span>
+                </p>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    すべての付箋のゴミ箱ボタン（はがす）が使える状態です。作業が終わったら解除しておくと安全です。
+                </p>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">
+                        閉じる
+                    </button>
+                    <button type="button" onclick="logoutAdmin()" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs px-5 py-2 rounded-full shadow-sm cursor-pointer">
+                        管理者モードを解除
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         // ============================================================
         // 【Supabase リアルタイム全員共有設定】
@@ -518,13 +576,18 @@
         const SUPABASE_URL = "https://vtejfxxendspdzediaey.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_v5Edo9eAYlvoGO-3sFeVkw_SEiaJq_k";
 
+        // 【管理者用パスコード】（好きな数字・合言葉に変更できます）
+        const ADMIN_PASSCODE = "7777";
+
         const STORAGE_KEY = 'herutoda_board_posts_v3';
         const REACTIONS_KEY = 'herutoda_board_reactions_v1';
+        const MY_POSTS_KEY = 'herutoda_my_posts_v1';
 
         let posts = [];
         let activePostId = null;
         let isInitialLoading = true;
         let autoRefreshTimer = null;
+        let isAdminMode = false;
 
         // 付箋デザイン定義
         const NOTE_STYLES = {
@@ -538,11 +601,12 @@
             dots:     { bg: 'note-pattern-dots', headerBg: 'bg-[#ffe4ec]', rotate: 'rotate-1',  pin: 'bg-pink-500' }
         };
 
-        // この端末で押したリアクション管理
+        // この端末で押したリアクション＆自分が貼った付箋ID管理
         const myReactions = {
             empathy: new Set(),
             cheer: new Set()
         };
+        const myPostIds = new Set();
 
         // 安全なストレージ操作ラッパー
         function safeGetStorage(key) {
@@ -576,6 +640,14 @@
                     }
                 }
 
+                const rawMyPosts = safeGetStorage(MY_POSTS_KEY);
+                if (rawMyPosts) {
+                    const parsedMyPosts = JSON.parse(rawMyPosts);
+                    if (Array.isArray(parsedMyPosts)) {
+                        parsedMyPosts.forEach(id => myPostIds.add(id));
+                    }
+                }
+
                 const rawPosts = safeGetStorage(STORAGE_KEY);
                 if (rawPosts) {
                     const parsedPosts = JSON.parse(rawPosts);
@@ -597,6 +669,94 @@
                 empathy: Array.from(myReactions.empathy),
                 cheer: Array.from(myReactions.cheer)
             }));
+        }
+
+        function saveMyPostIds() {
+            safeSetStorage(MY_POSTS_KEY, JSON.stringify(Array.from(myPostIds)));
+        }
+
+        // この付箋を編集・削除できる権限があるか（貼った本人 or 管理者モード）
+        function canManagePost(postId) {
+            return isAdminMode || myPostIds.has(postId);
+        }
+
+        // 管理者モードUI制御
+        function updateAdminBadge() {
+            const badge = document.getElementById('admin-badge');
+            const icon = document.getElementById('admin-icon');
+            const text = document.getElementById('admin-text');
+            if (!badge || !icon || !text) return;
+
+            if (isAdminMode) {
+                badge.className = 'bg-[#ffd43b] text-slate-900 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 shadow-sm cursor-pointer';
+                icon.className = 'fa-solid fa-unlock text-[10px]';
+                text.textContent = '管理者ON';
+            } else {
+                badge.className = 'bg-emerald-900/40 hover:bg-emerald-900/70 text-emerald-100/80 text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 transition-colors cursor-pointer';
+                icon.className = 'fa-solid fa-lock text-[10px]';
+                text.textContent = '管理';
+            }
+        }
+
+        function openAdminModal() {
+            const modal = document.getElementById('admin-modal');
+            const loginBox = document.getElementById('admin-login-box');
+            const activeBox = document.getElementById('admin-active-box');
+            const errMsg = document.getElementById('admin-error-msg');
+            const input = document.getElementById('admin-pass-input');
+
+            if (errMsg) errMsg.classList.add('hidden');
+            if (input) input.value = '';
+
+            if (isAdminMode) {
+                loginBox.classList.add('hidden');
+                activeBox.classList.remove('hidden');
+            } else {
+                loginBox.classList.remove('hidden');
+                activeBox.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (!isAdminMode && input) input.focus();
+        }
+
+        function closeAdminModal() {
+            const modal = document.getElementById('admin-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function verifyAdminPass() {
+            const input = document.getElementById('admin-pass-input');
+            const errMsg = document.getElementById('admin-error-msg');
+            if (!input) return;
+
+            if (input.value.trim() === ADMIN_PASSCODE) {
+                isAdminMode = true;
+                updateAdminBadge();
+                closeAdminModal();
+                renderPosts();
+                if (activePostId) {
+                    const current = posts.find(p => p.id === activePostId);
+                    if (current) renderDetailModal(current);
+                }
+                showToast('管理者モードをONにしました');
+            } else {
+                if (errMsg) errMsg.classList.remove('hidden');
+            }
+        }
+
+        function logoutAdmin() {
+            isAdminMode = false;
+            updateAdminBadge();
+            closeAdminModal();
+            renderPosts();
+            if (activePostId) {
+                const current = posts.find(p => p.id === activePostId);
+                if (current) renderDetailModal(current);
+            }
+            showToast('管理者モードを解除しました');
         }
 
         // 同期ステータス表示の更新
@@ -955,6 +1115,10 @@
                                     ? `<span class="bg-slate-700 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">解決済</span>`
                                     : `<span class="bg-[#0e8a6b] text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">受付中</span>`
                                 }
+                                ${myPostIds.has(post.id)
+                                    ? `<span class="bg-amber-400 text-slate-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">自分の付箋</span>`
+                                    : ''
+                                }
                                 <span class="bg-white/85 text-slate-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-black/5">
                                     ${escapeHtml(post.category)}
                                 </span>
@@ -1102,6 +1266,8 @@
             };
 
             posts.unshift(newPost);
+            myPostIds.add(newPost.id);
+            saveMyPostIds();
             saveLocalPosts();
             document.getElementById('new-post-form').reset();
             closeNewPostModal();
@@ -1194,9 +1360,19 @@
             `;
 
             const solveBtn = document.getElementById('detail-solve-btn');
-            solveBtn.innerHTML = post.solved
-                ? `<i class="fa-solid fa-rotate-left"></i> 受付中に戻す`
-                : `<i class="fa-solid fa-check"></i> 解決済みにする`;
+            const deleteBtn = document.getElementById('detail-delete-btn');
+            const hasManageAuth = canManagePost(post.id);
+
+            if (hasManageAuth) {
+                solveBtn.classList.remove('hidden');
+                deleteBtn.classList.remove('hidden');
+                solveBtn.innerHTML = post.solved
+                    ? `<i class="fa-solid fa-rotate-left"></i> 受付中に戻す`
+                    : `<i class="fa-solid fa-check"></i> 解決済みにする`;
+            } else {
+                solveBtn.classList.add('hidden');
+                deleteBtn.classList.add('hidden');
+            }
 
             document.getElementById('detail-title').textContent = post.title;
             document.getElementById('detail-content').textContent = post.content;
@@ -1238,7 +1414,7 @@
 
         async function toggleSolvedFromModal() {
             const post = posts.find(p => p.id === activePostId);
-            if (!post) return;
+            if (!post || !canManagePost(post.id)) return;
             post.solved = !post.solved;
             saveLocalPosts();
             renderDetailModal(post);
@@ -1477,6 +1653,10 @@
         }
 
         function requestDeletePost() {
+            if (!activePostId || !canManagePost(activePostId)) {
+                showToast('この付箋をはがせるのは貼った本人または管理者のみです');
+                return;
+            }
             document.getElementById('delete-confirm-bar').classList.remove('hidden');
         }
 
@@ -1485,9 +1665,11 @@
         }
 
         async function confirmDeletePost() {
-            if (!activePostId) return;
+            if (!activePostId || !canManagePost(activePostId)) return;
             const targetId = activePostId;
             posts = posts.filter(p => p.id !== targetId);
+            myPostIds.delete(targetId);
+            saveMyPostIds();
             saveLocalPosts();
             closeDetailModal();
             renderPosts();
