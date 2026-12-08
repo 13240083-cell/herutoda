@@ -376,6 +376,12 @@
                     ></textarea>
                 </div>
 
+                <!-- 投稿時NGワード・個人情報警告メッセージ -->
+                <div id="post-guard-alert" class="hidden bg-rose-50 border-2 border-rose-300 text-rose-700 rounded-2xl p-3 text-xs font-extrabold flex items-start gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-rose-500 text-sm mt-0.5"></i>
+                    <span id="post-guard-message">思いやりのある言葉に書き直してね！</span>
+                </div>
+
                 <div class="flex items-center justify-end gap-2.5 pt-2">
                     <button type="button" onclick="closeNewPostModal()" class="px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">
                         キャンセル
@@ -481,6 +487,13 @@
                         placeholder="自分の経験やおすすめの勉強法、励ましの言葉を書いてみよう！"
                         class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium focus:border-emerald-600 focus:outline-none"
                     ></textarea>
+
+                    <!-- 返信時NGワード・個人情報警告メッセージ -->
+                    <div id="answer-guard-alert" class="hidden bg-rose-50 border-2 border-rose-300 text-rose-700 rounded-2xl p-3 text-xs font-extrabold flex items-start gap-2">
+                        <i class="fa-solid fa-triangle-exclamation text-rose-500 text-sm mt-0.5"></i>
+                        <span id="answer-guard-message">思いやりのある言葉に書き直してね！</span>
+                    </div>
+
                     <div class="flex justify-end">
                         <button type="submit" class="bg-[#0e8a6b] hover:bg-[#0a6e55] text-white font-extrabold text-xs sm:text-sm px-5 py-2 rounded-full shadow-sm transition-all flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-solid fa-paper-plane"></i>
@@ -603,7 +616,6 @@
             }
         }
 
-        // Supabase REST API 共通ヘッダー
         // Supabase REST API 共通ヘッダー（sb_publishable_ キー対応：apikeyのみ送信）
         function getSupabaseHeaders(extra = {}) {
             return {
@@ -759,6 +771,72 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+        }
+
+        // ============================================================
+        // 【校内安全ガード】不適切な言葉・個人情報・荒らしの自動チェック
+        // ============================================================
+        const NG_WORDS = [
+            '死ね', 'しね', 'シネ', 'ﾀﾋね', 'タヒね',
+            '殺す', 'ころす', 'コロス',
+            'きもい', 'キモい', 'キモイ', '気持ち悪い',
+            'うざい', 'ウザい', 'ウザイ',
+            'バカ', 'ばか', '馬鹿', 'アホ', 'あほ', '阿呆',
+            'クズ', 'くず', 'カス', 'かす', 'ゴミ', 'ごみ',
+            'ブス', 'ぶす', 'デブ', 'でぶ', 'チビ', 'ちび',
+            '消えろ', 'きえろ', '黙れ', 'だまれ', 'ざまぁ', 'ざまあ',
+            '無能', 'むのう', 'ガイジ', 'がいじ', '池沼',
+            'ハゲ', 'はげ', 'ヤリマン', 'ちんこ', 'まんこ', 'セックス', 'エロ', 'えろ'
+        ];
+
+        // スペースや記号を挟んだすり抜け（例：「し ね」「バ・カ」）やカタカナ・ひらがな揺れも正規化して検知
+        function normalizeForCheck(text) {
+            return String(text)
+                .toLowerCase()
+                .replace(/[\s　・、。,.!！?？\-_~〜＊*\/\\]/g, '')
+                .replace(/[ァ-ン]/g, s => String.fromCharCode(s.charCodeAt(0) - 0x60));
+        }
+
+        function checkContentSafety(rawText) {
+            const text = String(rawText || '').trim();
+            const normalized = normalizeForCheck(text);
+
+            // 1. 不適切な言葉（悪口・攻撃的表現・下ネタ）チェック
+            for (const word of NG_WORDS) {
+                const normWord = normalizeForCheck(word);
+                if (normWord && normalized.includes(normWord)) {
+                    return {
+                        ok: false,
+                        reason: 'みんなが傷つく言葉や不適切な表現が含まれているため投稿できません。優しい言葉に書き直してね！'
+                    };
+                }
+            }
+
+            // 2. 電話番号の書き込み防止（例：090-1234-5678 / 08012345678）
+            if (/0\d{1,4}[-\s]?\d{1,4}[-\s]?\d{3,4}/.test(text)) {
+                return {
+                    ok: false,
+                    reason: '安全のため、電話番号などの個人情報は書き込めません。'
+                };
+            }
+
+            // 3. SNS ID交換・外部誘導の防止（LINE ID / インスタ / Discord / URL）
+            if (/(line|ライン|らいん|insta|インスタ|discord|ディスコ|カカオ|twitter|x\.com).{0,8}(id|アイディー|交換|ついか|追加|教えて|おしえて)/i.test(text) || /https?:\/\//i.test(text)) {
+                return {
+                    ok: false,
+                    reason: '安全のため、SNSのID交換や外部リンク（URL）の書き込みは禁止されています。'
+                };
+            }
+
+            // 4. 同じ文字の極端な連続（荒らし防止：例「あああああああああ」）
+            if (/(.)\1{9,}/.test(text)) {
+                return {
+                    ok: false,
+                    reason: '同じ文字の連続が多すぎます。みんなが読みやすい文章にしてね！'
+                };
+            }
+
+            return { ok: true };
         }
 
         // トースト通知
@@ -939,6 +1017,8 @@
 
         function openNewPostModal() {
             const modal = document.getElementById('new-post-modal');
+            const alertBox = document.getElementById('post-guard-alert');
+            if (alertBox) alertBox.classList.add('hidden');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             document.getElementById('post-title').focus();
@@ -960,8 +1040,22 @@
             const content = document.getElementById('post-content').value.trim();
             const colorInput = document.querySelector('input[name="noteColor"]:checked');
             const color = colorInput ? colorInput.value : 'yellow';
+            const alertBox = document.getElementById('post-guard-alert');
+            const alertMsg = document.getElementById('post-guard-message');
 
             if (!title || !content) return;
+
+            // 自動安全チェック（タイトル＋本文）
+            const safety = checkContentSafety(`${title}\n${content}`);
+            if (!safety.ok) {
+                if (alertBox && alertMsg) {
+                    alertMsg.textContent = safety.reason;
+                    alertBox.classList.remove('hidden');
+                }
+                showToast('校内ルールによりブロックされました');
+                return;
+            }
+            if (alertBox) alertBox.classList.add('hidden');
 
             const newPost = {
                 id: 'post-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
@@ -1032,6 +1126,8 @@
             if (!post) return;
             activePostId = postId;
             cancelDeletePost();
+            const ansAlert = document.getElementById('answer-guard-alert');
+            if (ansAlert) ansAlert.classList.add('hidden');
             renderDetailModal(post);
             const modal = document.getElementById('detail-modal');
             modal.classList.remove('hidden');
@@ -1132,7 +1228,21 @@
             const author = document.getElementById('answer-author').value;
             const input = document.getElementById('answer-input');
             const text = input.value.trim();
+            const alertBox = document.getElementById('answer-guard-alert');
+            const alertMsg = document.getElementById('answer-guard-message');
             if (!text) return;
+
+            // 返信の自動安全チェック
+            const safety = checkContentSafety(text);
+            if (!safety.ok) {
+                if (alertBox && alertMsg) {
+                    alertMsg.textContent = safety.reason;
+                    alertBox.classList.remove('hidden');
+                }
+                showToast('校内ルールによりブロックされました');
+                return;
+            }
+            if (alertBox) alertBox.classList.add('hidden');
 
             post.answers.push({
                 id: 'ans-' + Date.now(),
