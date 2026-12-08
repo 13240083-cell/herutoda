@@ -820,22 +820,36 @@
                 };
             }
 
-            // 3. SNS ID交換・外部誘導の防止（LINE ID / インスタ / Discord / URL）
-            if (/(line|ライン|らいん|insta|インスタ|discord|ディスコ|カカオ|twitter|x\.com).{0,8}(id|アイディー|交換|ついか|追加|教えて|おしえて)/i.test(text) || /https?:\/\//i.test(text)) {
+            // 3. SNS ID交換・外部リンクの書き込み防止
+            if (/(line|ライン|らいん|insta|インスタ|discord|ディスコード|カカオ|twitter|x\.com|tiktok|http:\/\/|https:\/\/|@)/i.test(text)) {
                 return {
                     ok: false,
-                    reason: '安全のため、SNSのID交換や外部リンク（URL）の書き込みは禁止されています。'
+                    reason: '校内ルールにより、SNSのID交換や外部URLの書き込みは禁止されています。'
                 };
             }
 
-            // 4. 同じ文字の極端な連続（荒らし防止：例「あああああああああ」）
-            if (/(.)\1{9,}/.test(text)) {
+            // 4. 同じ文字や単語の極端な連続（荒らし防止：例「あああああ…」「ネギネギネギ…」）
+            if (/(.{1,6})\1{5,}/.test(text)) {
                 return {
                     ok: false,
-                    reason: '同じ文字の連続が多すぎます。みんなが読みやすい文章にしてね！'
+                    reason: '同じ言葉の連続が多すぎます。みんなが読みやすい文章にしてね！'
                 };
             }
 
+            return { ok: true };
+        }
+
+        // 連投（連続投稿）防止チェック（15秒以内の連投をブロック）
+        let lastPostTimestamp = 0;
+        function checkRateLimit() {
+            const now = Date.now();
+            const diffSec = Math.ceil((15000 - (now - lastPostTimestamp)) / 1000);
+            if (now - lastPostTimestamp < 15000) {
+                return {
+                    ok: false,
+                    reason: `連投防止のため、あと${diffSec}秒待ってから投稿してね！`
+                };
+            }
             return { ok: true };
         }
 
@@ -1055,6 +1069,18 @@
                 showToast('校内ルールによりブロックされました');
                 return;
             }
+
+            // 連投制限チェック
+            const rate = checkRateLimit();
+            if (!rate.ok) {
+                if (alertBox && alertMsg) {
+                    alertMsg.textContent = rate.reason;
+                    alertBox.classList.remove('hidden');
+                }
+                showToast('連投防止によりブロックされました');
+                return;
+            }
+            lastPostTimestamp = Date.now();
             if (alertBox) alertBox.classList.add('hidden');
 
             const newPost = {
@@ -1242,6 +1268,18 @@
                 showToast('校内ルールによりブロックされました');
                 return;
             }
+
+            // 連投制限チェック
+            const rate = checkRateLimit();
+            if (!rate.ok) {
+                if (alertBox && alertMsg) {
+                    alertMsg.textContent = rate.reason;
+                    alertBox.classList.remove('hidden');
+                }
+                showToast('連投防止によりブロックされました');
+                return;
+            }
+            lastPostTimestamp = Date.now();
             if (alertBox) alertBox.classList.add('hidden');
 
             post.answers.push({
