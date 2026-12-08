@@ -529,12 +529,12 @@
             </div>
             <div id="admin-login-box" class="p-5 space-y-3.5">
                 <p class="text-xs text-slate-600 font-bold leading-relaxed">
-                    管理者用のパスコードを入力すると、すべての付箋のはがし・解決操作ができるようになります。
+                    管理者用のパスコードを入力すると、すべての付箋・返信のはがし操作やベストアンサー指定ができるようになります。
                 </p>
                 <input
                     type="password"
                     id="admin-pass-input"
-                    maxlength="20"
+                    maxlength="24"
                     placeholder="パスコードを入力"
                     onkeydown="if(event.key==='Enter'){event.preventDefault();verifyAdminPass();}"
                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold focus:border-emerald-600 focus:outline-none"
@@ -555,7 +555,7 @@
                     <span>現在「管理者モード」が有効です</span>
                 </p>
                 <p class="text-xs text-slate-600 leading-relaxed">
-                    すべての付箋のゴミ箱ボタン（はがす）が使える状態です。作業が終わったら解除しておくと安全です。
+                    すべての付箋のゴミ箱ボタン（はがす）と返信の削除ボタンが使える状態です。作業が終わったら解除しておくと安全です。
                 </p>
                 <div class="flex justify-end gap-2 pt-1">
                     <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">
@@ -576,12 +576,13 @@
         const SUPABASE_URL = "https://vtejfxxendspdzediaey.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_v5Edo9eAYlvoGO-3sFeVkw_SEiaJq_k";
 
-        // 【管理者用パスコード】（好きな数字・合言葉に変更できます）
-        const ADMIN_PASSCODE = "syorusy0810";
+        // 【管理者用パスコード】（SHA-256暗号化ハッシュ判定：元の文字はコードに残りません）
+        const ADMIN_PASS_HASH = "a1046f853992bb674566a31090c59705776670d063e445303d3c859e091933f9";
 
         const STORAGE_KEY = 'herutoda_board_posts_v3';
         const REACTIONS_KEY = 'herutoda_board_reactions_v1';
         const MY_POSTS_KEY = 'herutoda_my_posts_v1';
+        const MY_ANSWERS_KEY = 'herutoda_my_answers_v1';
 
         let posts = [];
         let activePostId = null;
@@ -601,12 +602,13 @@
             dots:     { bg: 'note-pattern-dots', headerBg: 'bg-[#ffe4ec]', rotate: 'rotate-1',  pin: 'bg-pink-500' }
         };
 
-        // この端末で押したリアクション＆自分が貼った付箋ID管理
+        // この端末で押したリアクション＆自分が貼った付箋ID・返信ID管理
         const myReactions = {
             empathy: new Set(),
             cheer: new Set()
         };
         const myPostIds = new Set();
+        const myAnswerIds = new Set();
 
         // 安全なストレージ操作ラッパー
         function safeGetStorage(key) {
@@ -648,6 +650,14 @@
                     }
                 }
 
+                const rawMyAnswers = safeGetStorage(MY_ANSWERS_KEY);
+                if (rawMyAnswers) {
+                    const parsedMyAnswers = JSON.parse(rawMyAnswers);
+                    if (Array.isArray(parsedMyAnswers)) {
+                        parsedMyAnswers.forEach(id => myAnswerIds.add(id));
+                    }
+                }
+
                 const rawPosts = safeGetStorage(STORAGE_KEY);
                 if (rawPosts) {
                     const parsedPosts = JSON.parse(rawPosts);
@@ -675,9 +685,27 @@
             safeSetStorage(MY_POSTS_KEY, JSON.stringify(Array.from(myPostIds)));
         }
 
+        function saveMyAnswerIds() {
+            safeSetStorage(MY_ANSWERS_KEY, JSON.stringify(Array.from(myAnswerIds)));
+        }
+
+        // SHA-256暗号化ハッシュ関数
+        async function sha256Hex(text) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(text);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
         // この付箋を編集・削除できる権限があるか（貼った本人 or 管理者モード）
         function canManagePost(postId) {
             return isAdminMode || myPostIds.has(postId);
+        }
+
+        // この返信を削除できる権限があるか（書いた本人 or 管理者モード）
+        function canDeleteAnswer(ansId) {
+            return isAdminMode || myAnswerIds.has(ansId);
         }
 
         // 管理者モードUI制御
@@ -727,12 +755,16 @@
             modal.classList.remove('flex');
         }
 
-        function verifyAdminPass() {
+        async function verifyAdminPass() {
             const input = document.getElementById('admin-pass-input');
             const errMsg = document.getElementById('admin-error-msg');
             if (!input) return;
 
-            if (input.value.trim() === ADMIN_PASSCODE) {
+            const rawVal = input.value.trim();
+            if (!rawVal) return;
+
+            const inputHash = await sha256Hex(rawVal);
+            if (inputHash === ADMIN_PASS_HASH) {
                 isAdminMode = true;
                 updateAdminBadge();
                 closeAdminModal();
@@ -890,7 +922,7 @@
             }
         }
 
-        // Supabase の既存付箋を更新（いいね・解決済み・返信）
+        // Supabase の既存付箋を更新（いいね・解決済み・返信・ベストアンサー）
         async function updatePostInSupabase(postId, patchData) {
             try {
                 const res = await fetch(
@@ -1100,6 +1132,7 @@
                 const rotateClass = idx % 2 === 0 ? '-rotate-[0.6deg]' : 'rotate-[0.6deg]';
                 const empathyActive = myReactions.empathy.has(post.id);
                 const cheerActive = myReactions.cheer.has(post.id);
+                const hasBestAnswer = Array.isArray(post.answers) && post.answers.some(a => a.isBest);
 
                 return `
                     <article
@@ -1114,6 +1147,10 @@
                                 ${post.solved
                                     ? `<span class="bg-slate-700 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">解決済</span>`
                                     : `<span class="bg-[#0e8a6b] text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">受付中</span>`
+                                }
+                                ${hasBestAnswer
+                                    ? `<span class="bg-amber-400 text-slate-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full inline-flex items-center gap-1"><i class="fa-solid fa-crown text-amber-800"></i>ベストアンサー有</span>`
+                                    : ''
                                 }
                                 ${myPostIds.has(post.id)
                                     ? `<span class="bg-amber-400 text-slate-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">自分の付箋</span>`
@@ -1389,19 +1426,98 @@
                     </div>
                 `;
             } else {
-                listEl.innerHTML = post.answers.map(ans => `
-                    <div class="${ans.isAi ? 'bg-indigo-50/90 border-indigo-200' : 'bg-amber-50/70 border-amber-200/80'} rounded-2xl p-4 border">
-                        <div class="flex items-center justify-between mb-1.5 text-xs">
-                            <span class="font-extrabold ${ans.isAi ? 'text-indigo-700' : 'text-emerald-800'} flex items-center gap-1.5">
-                                ${ans.isAi ? '<i class="fa-solid fa-robot"></i>' : '<i class="fa-solid fa-heart text-rose-400"></i>'}
-                                ${escapeHtml(ans.author)}
-                            </span>
-                            <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(ans.createdAt)}</span>
+                // ベストアンサーに選ばれた返信を一番上に表示
+                const sortedAnswers = [...post.answers].sort((a, b) => (b.isBest ? 1 : 0) - (a.isBest ? 1 : 0));
+
+                listEl.innerHTML = sortedAnswers.map(ans => {
+                    const canDelAns = canDeleteAnswer(ans.id);
+                    const canSelectBest = hasManageAuth && !ans.isAi;
+                    let cardStyle = 'bg-amber-50/70 border-amber-200/80';
+                    if (ans.isBest) {
+                        cardStyle = 'bg-gradient-to-r from-amber-100/95 to-yellow-50 border-2 border-amber-400 shadow-sm';
+                    } else if (ans.isAi) {
+                        cardStyle = 'bg-indigo-50/90 border-indigo-200';
+                    }
+
+                    return `
+                        <div class="${cardStyle} rounded-2xl p-4 border">
+                            ${ans.isBest ? `
+                                <div class="mb-2 inline-flex items-center gap-1 bg-amber-400 text-slate-900 text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-2xs">
+                                    <i class="fa-solid fa-crown text-amber-800"></i>
+                                    <span>ベストアンサー（ありがとう！）</span>
+                                </div>
+                            ` : ''}
+                            <div class="flex items-center justify-between gap-2 mb-1.5 text-xs flex-wrap">
+                                <span class="font-extrabold ${ans.isAi ? 'text-indigo-700' : 'text-emerald-800'} flex items-center gap-1.5">
+                                    ${ans.isAi ? '<i class="fa-solid fa-robot"></i>' : '<i class="fa-solid fa-heart text-rose-400"></i>'}
+                                    ${escapeHtml(ans.author)}
+                                </span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(ans.createdAt)}</span>
+                                    ${canSelectBest ? `
+                                        <button
+                                            type="button"
+                                            onclick="toggleBestAnswer('${escapeHtml(ans.id)}')"
+                                            class="${ans.isBest ? 'bg-amber-400 text-slate-900' : 'bg-white hover:bg-amber-100 text-amber-700 border border-amber-300'} text-[11px] font-extrabold px-2.5 py-0.5 rounded-full transition-colors cursor-pointer inline-flex items-center gap-1"
+                                        >
+                                            <i class="fa-solid fa-crown text-[10px]"></i>
+                                            <span>${ans.isBest ? '解除' : 'ベストアンサー'}</span>
+                                        </button>
+                                    ` : ''}
+                                    ${canDelAns ? `
+                                        <button
+                                            type="button"
+                                            onclick="deleteAnswer('${escapeHtml(ans.id)}')"
+                                            title="この返信を削除する"
+                                            class="text-slate-400 hover:text-rose-600 px-1.5 py-0.5 rounded-full hover:bg-rose-50 transition-colors cursor-pointer"
+                                        >
+                                            <i class="fa-solid fa-trash-can text-xs"></i>
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(ans.text)}</p>
                         </div>
-                        <p class="text-xs sm:text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(ans.text)}</p>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
             }
+        }
+
+        // 👑 ベストアンサーの選択・解除
+        async function toggleBestAnswer(ansId) {
+            const post = posts.find(p => p.id === activePostId);
+            if (!post || !canManagePost(post.id)) return;
+
+            const targetAns = post.answers.find(a => a.id === ansId);
+            if (!targetAns) return;
+
+            const nextState = !targetAns.isBest;
+            post.answers.forEach(a => {
+                a.isBest = (a.id === ansId) ? nextState : false;
+            });
+
+            saveLocalPosts();
+            renderDetailModal(post);
+            renderPosts();
+            showToast(nextState ? '👑 ベストアンサーに選びました！' : 'ベストアンサーを解除しました');
+
+            await updatePostInSupabase(post.id, { answers: post.answers });
+        }
+
+        // 🗑️ 返信コメントの個別削除
+        async function deleteAnswer(ansId) {
+            const post = posts.find(p => p.id === activePostId);
+            if (!post || !canDeleteAnswer(ansId)) return;
+
+            post.answers = post.answers.filter(a => a.id !== ansId);
+            myAnswerIds.delete(ansId);
+            saveMyAnswerIds();
+            saveLocalPosts();
+            renderDetailModal(post);
+            renderPosts();
+            showToast('返信を削除しました');
+
+            await updatePostInSupabase(post.id, { answers: post.answers });
         }
 
         function toggleEmpathyFromModal() {
@@ -1460,13 +1576,17 @@
             lastPostTimestamp = Date.now();
             if (alertBox) alertBox.classList.add('hidden');
 
+            const newAnswerId = 'ans-' + Date.now();
             post.answers.push({
-                id: 'ans-' + Date.now(),
+                id: newAnswerId,
                 author,
                 text,
+                isBest: false,
                 createdAt: formatDisplayDate(new Date().toISOString())
             });
 
+            myAnswerIds.add(newAnswerId);
+            saveMyAnswerIds();
             input.value = '';
             saveLocalPosts();
             renderDetailModal(post);
@@ -1504,7 +1624,7 @@
                     id: 'school_choice',
                     keys: ['志望校', '高校選び', 'オープンスクール', '学校見学', '説明会', '公立', '私立', '推薦', '面接'],
                     tips: [
-                        '【AI先生からのアドバイス】\n志望校選びで迷ったときは、通学時間・校風・行事・部活・進学実績など「自分が高校生活で譲れないポイント」を3つ紙に書き出してみよう！実際に学校見学や説明会に行って雰囲気を肌で感じると決めやすくなるよ。',
+                        '【AI先生からのアドバイス】\n志望校選びで迷ったときは、通学時間・校風・行事・部活・進学実績など「自分が譲れないポイント」を3つ紙に書き出してみよう！実際に学校見学や説明会に行って雰囲気を肌で感じると決めやすくなるよ。',
                         '【AI先生からのアドバイス】\n面接や推薦対策では「なぜその高校に入りたいのか」「中学で一番がんばったこと」を自分の言葉で話せるようにメモしておこう！先生や家族に1回聞いてもらうだけでも本番の緊張がグッと減るよ。'
                     ]
                 },
@@ -1528,7 +1648,7 @@
                     id: 'math',
                     keys: ['数学', '計算', '計算ミス', '関数', '図形', '証明', '方程式', '連立方程式', '割合', '文章題'],
                     tips: [
-                        '【AI先生からのアドバイス】\n数学は「途中式を消さずに縦にそろえて書く」だけで計算ミスが激減するよ！間違えた問題は解説を読んだあと、何も見ずに最初から最後まで自力で解き直してみよう。',
+                        '【AI先生からのアドバイス】\n数学は「途中式を消さずに縦にそろえて書く」だけで計算ミスが激減するよ！分からない問題は解説を読んだあと、何も見ずに最初から最後まで自力で解き直してみよう。',
                         '【AI先生からのアドバイス】\n図形や文章題が苦手なときは、問題文に書いてある数字や長さをすべて図や表に書き込んでみよう！まずは教科書レベルの基本問題を3問連続で正解させて自信をつけよう。'
                     ]
                 },
@@ -1641,7 +1761,8 @@
                 author: 'AI先生（サポート）',
                 text: advice,
                 createdAt: formatDisplayDate(new Date().toISOString()),
-                isAi: true
+                isAi: true,
+                isBest: false
             });
 
             saveLocalPosts();
