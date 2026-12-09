@@ -694,6 +694,14 @@
         let myPollVotes = {}; // { [postId]: optionIndex }
         let seenAnswerCounts = {}; // { [postId]: count }
 
+        function safeGetStorage(key) {
+            try {
+                return window.localStorage ? window.localStorage.getItem(key) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
         function safeSetStorage(key, value) {
             try {
                 if (window.localStorage) {
@@ -1219,9 +1227,24 @@
             'ファック', 'ふぁっく', 'シット', 'ビッチ', 'びっち'
         ];
 
-        // スペースや記号を挟んだすり抜け（例：「し ね」「バ・カ」）やカタカナ・ひらがな揺れも正規化して検知
+        // ローマ字での悪口・すり抜けワード（英語の日常単語と被りにくいものを厳選）
+        const NG_ROMAJI_WORDS = [
+            'shineyo', 'shinde', 'tahine',
+            'korosu', 'korose',
+            'kimoi', 'kimo',
+            'uzai', 'uzee',
+            'baka', 'aho',
+            'kuzu', 'kasu', 'gomi',
+            'busu', 'debu', 'chibi',
+            'kiero', 'damare', 'zamaa',
+            'munou', 'gaiji', 'ikenum',
+            'hage', 'yariman', 'chinko', 'manko', 'sekkusu', 'eroi'
+        ];
+
+        // スペースや記号を挟んだすり抜け（例：「し ね」「バ・カ」「b a k a」）や全角英数字・カタカナ揺れも正規化して検知
         function normalizeForCheck(text) {
             return String(text)
+                .replace(/[Ａ-Ｚａ-ｚ０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
                 .toLowerCase()
                 .replace(/[\s　・、。,.!！?？\-_~〜＊*\/\\]/g, '')
                 .replace(/[ァ-ン]/g, s => String.fromCharCode(s.charCodeAt(0) - 0x60));
@@ -1238,6 +1261,16 @@
                     return {
                         ok: false,
                         reason: 'みんなが傷つく言葉や不適切な表現が含まれているため投稿できません。優しい言葉に書き直してね！'
+                    };
+                }
+            }
+
+            // 1-2. ローマ字すり抜け（例：baka / k u z u / ＢＡＫＡ など）チェック
+            for (const rWord of NG_ROMAJI_WORDS) {
+                if (normalized.includes(rWord)) {
+                    return {
+                        ok: false,
+                        reason: 'ローマ字や記号を使った不適切な表現も投稿できません。優しい言葉に書き直してね！'
                     };
                 }
             }
