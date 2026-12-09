@@ -120,6 +120,11 @@
                         <i id="admin-icon" class="fa-solid fa-lock text-[10px]"></i>
                         <span id="admin-text">管理</span>
                     </button>
+                    <!-- 🔔 新しい返信お知らせバッジ -->
+                    <button type="button" onclick="openNotifiedPost()" id="notify-badge" class="hidden bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 shadow-sm animate-bounce cursor-pointer">
+                        <i class="fa-solid fa-bell text-[10px]"></i>
+                        <span id="notify-text">新着返信あり！</span>
+                    </button>
                 </div>
                 <p class="text-xs sm:text-sm text-emerald-50 font-medium mt-0.5">
                     中学生みんなで助け合う！匿名勉強＆悩み相談ボード
@@ -194,12 +199,14 @@
 
                             <div>
                                 <label for="filter-status" class="block text-xs font-bold text-slate-600 mb-1">
-                                    状態
+                                    状態・保存
                                 </label>
                                 <select id="filter-status" onchange="renderPosts()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
                                     <option value="all">すべて表示</option>
                                     <option value="open">受付中のみ</option>
                                     <option value="solved">解決済みのみ</option>
+                                    <option value="bookmarked">⭐ 保存した付箋のみ</option>
+                                    <option value="mine">📌 自分の付箋のみ</option>
                                 </select>
                             </div>
 
@@ -380,6 +387,22 @@
                     ></textarea>
                 </div>
 
+                <!-- 📊 ミニ投票（アンケート）オプション -->
+                <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3.5 space-y-2.5">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="post-poll-toggle" onchange="togglePollInputs()" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
+                        <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-square-poll-vertical text-amber-600"></i>
+                            <span>ミニ投票（アンケート）をつける（任意）</span>
+                        </span>
+                    </label>
+                    <div id="post-poll-fields" class="hidden space-y-2 pt-1">
+                        <input type="text" id="poll-opt-1" maxlength="30" placeholder="選択肢 1（例：夜に集中してやる派）" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium focus:border-emerald-600 focus:outline-none">
+                        <input type="text" id="poll-opt-2" maxlength="30" placeholder="選択肢 2（例：朝早く起きてやる派）" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium focus:border-emerald-600 focus:outline-none">
+                        <input type="text" id="poll-opt-3" maxlength="30" placeholder="選択肢 3（任意・例：すきま時間派）" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium focus:border-emerald-600 focus:outline-none">
+                    </div>
+                </div>
+
                 <!-- 投稿時NGワード・個人情報警告メッセージ -->
                 <div id="post-guard-alert" class="hidden bg-rose-50 border-2 border-rose-300 text-rose-700 rounded-2xl p-3 text-xs font-extrabold flex items-start gap-2">
                     <i class="fa-solid fa-triangle-exclamation text-rose-500 text-sm mt-0.5"></i>
@@ -403,9 +426,15 @@
     <div id="detail-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
         <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border-4 border-[#6b4c35]">
             <!-- モーダル上部 -->
-            <div id="detail-modal-header" class="px-5 py-4 flex items-center justify-between border-b border-black/10">
+            <div id="detail-modal-header" class="px-5 py-4 flex items-center justify-between border-b border-black/10 gap-2">
                 <div id="detail-badges" class="flex flex-wrap items-center gap-1.5"></div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="detail-bookmark-btn" onclick="toggleBookmarkFromModal()" title="あとで見る（保存）" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-white/80 hover:bg-white text-amber-600 border border-amber-300 transition-colors cursor-pointer">
+                        <i class="fa-regular fa-star"></i> 保存
+                    </button>
+                    <button id="detail-edit-btn" onclick="openEditPostBox()" title="自分の付箋を編集する" class="hidden text-xs font-extrabold px-2.5 py-1 rounded-full bg-white/80 hover:bg-white text-sky-700 border border-sky-300 transition-colors cursor-pointer">
+                        <i class="fa-solid fa-pen"></i> 編集
+                    </button>
                     <button id="detail-solve-btn" onclick="toggleSolvedFromModal()" class="text-xs font-extrabold px-3 py-1 rounded-full bg-white/80 hover:bg-white text-emerald-700 border border-emerald-300 transition-colors cursor-pointer">
                         <i class="fa-solid fa-check"></i> 解決済みにする
                     </button>
@@ -431,15 +460,34 @@
                 </div>
             </div>
 
+            <!-- 🚩 通報（見守り）確認バー -->
+            <div id="report-confirm-bar" class="hidden bg-amber-50 border-b border-amber-200 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-amber-800">🚩 校内ルール違反（悪口・個人情報など）として報告しますか？（3件集まると自動で非表示になります）</span>
+                <div class="flex items-center gap-2">
+                    <button onclick="cancelReportPost()" class="text-xs font-bold px-3 py-1 rounded-full bg-white border border-slate-300 text-slate-600 cursor-pointer">
+                        やめる
+                    </button>
+                    <button onclick="confirmReportPost()" class="text-xs font-extrabold px-3 py-1 rounded-full bg-amber-600 text-white cursor-pointer">
+                        報告する
+                    </button>
+                </div>
+            </div>
+
             <!-- モーダル本文スクロールエリア -->
             <div class="p-5 overflow-y-auto space-y-5 flex-1">
-                <!-- 質問内容 -->
+                <!-- 質問内容（通常表示） -->
                 <div id="detail-note-box" class="rounded-2xl p-5 shadow-inner">
                     <h3 id="detail-title" class="text-lg sm:text-xl font-black text-slate-900 mb-2.5 leading-snug"></h3>
                     <p id="detail-content" class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed mb-4"></p>
+
+                    <!-- 📊 ミニ投票表示エリア -->
+                    <div id="detail-poll-box" class="hidden mb-4 bg-white/85 rounded-2xl p-3.5 border border-black/10 space-y-2">
+                        <!-- JSで投票バーを描画 -->
+                    </div>
+
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-black/10 text-xs font-bold text-slate-700">
                         <span id="detail-grade" class="inline-flex items-center gap-1.5"></span>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <button id="detail-empathy-btn" onclick="toggleEmpathyFromModal()" class="bg-white/90 hover:bg-white px-3 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1.5 transition-transform active:scale-95 cursor-pointer">
                                 <span>👍</span>
                                 <span>わかる！</span>
@@ -450,7 +498,34 @@
                                 <span>応援</span>
                                 <span id="detail-cheer-count" class="font-extrabold">0</span>
                             </button>
+                            <button id="detail-report-btn" onclick="requestReportPost()" title="校内ルール違反を報告" class="bg-white/75 hover:bg-rose-50 text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1 transition-colors cursor-pointer">
+                                <i class="fa-solid fa-flag text-[11px]"></i>
+                                <span id="detail-report-text">報告</span>
+                            </button>
                         </div>
+                    </div>
+                </div>
+
+                <!-- ✏️ 自分の付箋の編集フォーム -->
+                <div id="detail-edit-box" class="hidden bg-sky-50 border-2 border-sky-300 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-sky-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-pen-to-square"></i> 付箋の内容を編集する
+                        </span>
+                        <button type="button" onclick="closeEditPostBox()" class="text-xs font-bold text-slate-500 hover:text-slate-700 cursor-pointer">閉じる</button>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">タイトル</label>
+                        <input type="text" id="edit-post-title" maxlength="50" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold focus:border-sky-600 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">相談・質問の内容</label>
+                        <textarea id="edit-post-content" rows="4" maxlength="400" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:border-sky-600 focus:outline-none"></textarea>
+                    </div>
+                    <div id="edit-guard-alert" class="hidden bg-rose-50 border border-rose-300 text-rose-700 rounded-xl p-2.5 text-xs font-extrabold"></div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="closeEditPostBox()" class="px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-600 bg-white border border-slate-300 cursor-pointer">キャンセル</button>
+                        <button type="button" onclick="saveEditedPost()" class="px-4 py-1.5 rounded-full text-xs font-extrabold text-white bg-sky-600 hover:bg-sky-700 shadow-sm cursor-pointer">変更を保存する</button>
                     </div>
                 </div>
 
@@ -583,12 +658,17 @@
         const REACTIONS_KEY = 'herutoda_board_reactions_v1';
         const MY_POSTS_KEY = 'herutoda_my_posts_v1';
         const MY_ANSWERS_KEY = 'herutoda_my_answers_v1';
+        const BOOKMARKS_KEY = 'herutoda_bookmarks_v1';
+        const REPORTS_KEY = 'herutoda_reports_v1';
+        const POLL_VOTES_KEY = 'herutoda_poll_votes_v1';
+        const SEEN_COUNTS_KEY = 'herutoda_seen_counts_v1';
 
         let posts = [];
         let activePostId = null;
         let isInitialLoading = true;
         let autoRefreshTimer = null;
         let isAdminMode = false;
+        let latestNotifiedPostId = null;
 
         // 付箋デザイン定義
         const NOTE_STYLES = {
@@ -602,22 +682,17 @@
             dots:     { bg: 'note-pattern-dots', headerBg: 'bg-[#ffe4ec]', rotate: 'rotate-1',  pin: 'bg-pink-500' }
         };
 
-        // この端末で押したリアクション＆自分が貼った付箋ID・返信ID管理
+        // この端末で押したリアクション＆自分が貼った付箋ID・返信ID・保存・通報・投票管理
         const myReactions = {
             empathy: new Set(),
             cheer: new Set()
         };
         const myPostIds = new Set();
         const myAnswerIds = new Set();
-
-        // 安全なストレージ操作ラッパー
-        function safeGetStorage(key) {
-            try {
-                return window.localStorage ? window.localStorage.getItem(key) : null;
-            } catch (e) {
-                return null;
-            }
-        }
+        const bookmarkedPostIds = new Set();
+        const reportedPostIds = new Set();
+        let myPollVotes = {}; // { [postId]: optionIndex }
+        let seenAnswerCounts = {}; // { [postId]: count }
 
         function safeSetStorage(key, value) {
             try {
@@ -658,15 +733,151 @@
                     }
                 }
 
+                const rawBookmarks = safeGetStorage(BOOKMARKS_KEY);
+                if (rawBookmarks) {
+                    const parsedBookmarks = JSON.parse(rawBookmarks);
+                    if (Array.isArray(parsedBookmarks)) {
+                        parsedBookmarks.forEach(id => bookmarkedPostIds.add(id));
+                    }
+                }
+
+                const rawReports = safeGetStorage(REPORTS_KEY);
+                if (rawReports) {
+                    const parsedReports = JSON.parse(rawReports);
+                    if (Array.isArray(parsedReports)) {
+                        parsedReports.forEach(id => reportedPostIds.add(id));
+                    }
+                }
+
+                const rawPollVotes = safeGetStorage(POLL_VOTES_KEY);
+                if (rawPollVotes) {
+                    const parsedVotes = JSON.parse(rawPollVotes);
+                    if (parsedVotes && typeof parsedVotes === 'object') {
+                        myPollVotes = parsedVotes;
+                    }
+                }
+
+                const rawSeenCounts = safeGetStorage(SEEN_COUNTS_KEY);
+                if (rawSeenCounts) {
+                    const parsedSeen = JSON.parse(rawSeenCounts);
+                    if (parsedSeen && typeof parsedSeen === 'object') {
+                        seenAnswerCounts = parsedSeen;
+                    }
+                }
+
                 const rawPosts = safeGetStorage(STORAGE_KEY);
                 if (rawPosts) {
                     const parsedPosts = JSON.parse(rawPosts);
                     if (Array.isArray(parsedPosts)) {
-                        posts = parsedPosts;
+                        posts = parsedPosts.map(normalizePostData);
                     }
                 }
             } catch (err) {
                 console.warn('ローカル状態の読み込みをスキップしました:', err);
+            }
+        }
+
+        function saveLocalPosts() {
+            safeSetStorage(STORAGE_KEY, JSON.stringify(posts));
+        }
+
+        function saveLocalReactions() {
+            safeSetStorage(REACTIONS_KEY, JSON.stringify({
+                empathy: Array.from(myReactions.empathy),
+                cheer: Array.from(myReactions.cheer)
+            }));
+        }
+
+        function saveMyPostIds() {
+            safeSetStorage(MY_POSTS_KEY, JSON.stringify(Array.from(myPostIds)));
+        }
+
+        function saveMyAnswerIds() {
+            safeSetStorage(MY_ANSWERS_KEY, JSON.stringify(Array.from(myAnswerIds)));
+        }
+
+        function saveBookmarks() {
+            safeSetStorage(BOOKMARKS_KEY, JSON.stringify(Array.from(bookmarkedPostIds)));
+        }
+
+        function saveReports() {
+            safeSetStorage(REPORTS_KEY, JSON.stringify(Array.from(reportedPostIds)));
+        }
+
+        function savePollVotes() {
+            safeSetStorage(POLL_VOTES_KEY, JSON.stringify(myPollVotes));
+        }
+
+        function saveSeenCounts() {
+            safeSetStorage(SEEN_COUNTS_KEY, JSON.stringify(seenAnswerCounts));
+        }
+
+        // Supabaseのanswers配列に埋め込んだメタデータ（投票・報告数）と通常返信を分離・結合するヘルパー
+        function normalizePostData(rawPost) {
+            const rawAnswers = Array.isArray(rawPost.answers) ? rawPost.answers : [];
+            const metaItem = rawAnswers.find(a => a && a.isMeta === true);
+            const normalAnswers = rawAnswers.filter(a => !a || a.isMeta !== true);
+            const poll = rawPost.poll || (metaItem && metaItem.poll ? metaItem.poll : null);
+            const reportCount = typeof rawPost.reportCount === 'number'
+                ? rawPost.reportCount
+                : (metaItem && typeof metaItem.reportCount === 'number' ? metaItem.reportCount : 0);
+
+            return {
+                ...rawPost,
+                answers: normalAnswers,
+                poll,
+                reportCount
+            };
+        }
+
+        function buildAnswersPayload(post) {
+            const list = [...(post.answers || [])];
+            if (post.poll || (post.reportCount && post.reportCount > 0)) {
+                list.push({
+                    id: 'meta-' + post.id,
+                    isMeta: true,
+                    poll: post.poll || null,
+                    reportCount: post.reportCount || 0
+                });
+            }
+            return list;
+        }
+
+        // 🔔 自分の付箋についた新着返信チェック
+        function checkMyPostNotifications() {
+            const badge = document.getElementById('notify-badge');
+            const textEl = document.getElementById('notify-text');
+            if (!badge || !textEl) return;
+
+            let totalNewReplies = 0;
+            let targetPost = null;
+
+            for (const post of posts) {
+                if (myPostIds.has(post.id)) {
+                    const currentCount = post.answers.length;
+                    if (typeof seenAnswerCounts[post.id] !== 'number') {
+                        seenAnswerCounts[post.id] = currentCount;
+                    } else if (currentCount > seenAnswerCounts[post.id]) {
+                        totalNewReplies += (currentCount - seenAnswerCounts[post.id]);
+                        if (!targetPost) targetPost = post;
+                    }
+                }
+            }
+            saveSeenCounts();
+
+            if (totalNewReplies > 0 && targetPost) {
+                latestNotifiedPostId = targetPost.id;
+                textEl.textContent = `新しい返信が${totalNewReplies}件あります！`;
+                badge.classList.remove('hidden');
+            } else {
+                latestNotifiedPostId = null;
+                badge.classList.add('hidden');
+            }
+        }
+
+        function openNotifiedPost() {
+            if (latestNotifiedPostId) {
+                openDetailModal(latestNotifiedPostId);
             }
         }
 
@@ -874,7 +1085,7 @@
 
                 const rows = await res.json();
                 if (Array.isArray(rows)) {
-                    posts = rows.map(row => ({
+                    posts = rows.map(row => normalizePostData({
                         id: row.id,
                         title: row.title || '（無題の付箋）',
                         category: row.category || '授業・定期テスト',
@@ -892,6 +1103,7 @@
                     saveLocalPosts();
                 }
 
+                checkMyPostNotifications();
                 updateSyncBadge('ok', `🌐 全員共有中 (${posts.length}件)`);
                 isInitialLoading = false;
                 renderPosts();
@@ -935,7 +1147,7 @@
                         empathy: post.empathy,
                         cheer: post.cheer,
                         created_at: post.createdAt,
-                        answers: post.answers
+                        answers: buildAnswersPayload(post)
                     })
                 });
                 if (!res.ok) throw new Error(`Insert failed: ${res.status}`);
@@ -1115,10 +1327,15 @@
             }
 
             let filtered = posts.filter(post => {
+                // 🚩 3件以上通報された付箋は一般ユーザーには自動非表示（管理者モードでは確認可能）
+                if ((post.reportCount || 0) >= 3 && !isAdminMode) return false;
+
                 if (categoryVal !== 'all' && post.category !== categoryVal) return false;
                 if (targetVal !== 'all' && post.target !== targetVal) return false;
                 if (statusVal === 'open' && post.solved) return false;
                 if (statusVal === 'solved' && !post.solved) return false;
+                if (statusVal === 'bookmarked' && !bookmarkedPostIds.has(post.id)) return false;
+                if (statusVal === 'mine' && !myPostIds.has(post.id)) return false;
                 if (keyword) {
                     const hay = `${post.title} ${post.content} ${post.category} ${post.grade} ${post.target}`.toLowerCase();
                     if (!hay.includes(keyword)) return false;
@@ -1156,18 +1373,24 @@
                 const rotateClass = idx % 2 === 0 ? '-rotate-[0.6deg]' : 'rotate-[0.6deg]';
                 const empathyActive = myReactions.empathy.has(post.id);
                 const cheerActive = myReactions.cheer.has(post.id);
+                const isBookmarked = bookmarkedPostIds.has(post.id);
                 const hasBestAnswer = Array.isArray(post.answers) && post.answers.some(a => a.isBest);
+                const isHiddenByReport = (post.reportCount || 0) >= 3;
 
                 return `
                     <article
                         onclick="openDetailModal('${escapeHtml(post.id)}')"
-                        class="sticky-note ${style.bg} ${rotateClass} rounded-2xl p-5 pt-6 relative cursor-pointer flex flex-col justify-between border border-black/10"
+                        class="sticky-note ${style.bg} ${rotateClass} rounded-2xl p-5 pt-6 relative cursor-pointer flex flex-col justify-between border ${isHiddenByReport ? 'border-rose-500 border-2 opacity-75' : 'border-black/10'}"
                     >
                         <div class="sticky-tape w-20 h-5 rounded-sm absolute -top-2.5 left-1/2 -translate-x-1/2 -rotate-1 pointer-events-none"></div>
                         <div class="push-pin ${style.pin} w-3.5 h-3.5 rounded-full absolute top-3 right-3 pointer-events-none"></div>
 
                         <div>
                             <div class="flex flex-wrap items-center gap-1.5 mb-2.5 pr-4">
+                                ${isHiddenByReport
+                                    ? `<span class="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">🚩 通報非表示中 (${post.reportCount}件)</span>`
+                                    : ''
+                                }
                                 ${post.solved
                                     ? `<span class="bg-slate-700 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">解決済</span>`
                                     : `<span class="bg-[#0e8a6b] text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">受付中</span>`
@@ -1178,6 +1401,10 @@
                                 }
                                 ${myPostIds.has(post.id)
                                     ? `<span class="bg-amber-400 text-slate-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">自分の付箋</span>`
+                                    : ''
+                                }
+                                ${post.poll
+                                    ? `<span class="bg-sky-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full inline-flex items-center gap-1"><i class="fa-solid fa-square-poll-vertical"></i>投票あり</span>`
                                     : ''
                                 }
                                 <span class="bg-white/85 text-slate-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-black/5">
@@ -1211,6 +1438,14 @@
                             </div>
 
                             <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+                                <button
+                                    type="button"
+                                    onclick="toggleBookmark('${escapeHtml(post.id)}')"
+                                    title="あとで見る（保存）"
+                                    class="${isBookmarked ? 'bg-amber-300 text-amber-900 ring-2 ring-amber-500' : 'bg-white/85 hover:bg-white text-slate-500'} font-extrabold px-2 py-1 rounded-full shadow-sm inline-flex items-center transition-transform active:scale-90 cursor-pointer"
+                                >
+                                    <i class="${isBookmarked ? 'fa-solid' : 'fa-regular'} fa-star text-xs"></i>
+                                </button>
                                 <button
                                     type="button"
                                     onclick="toggleEmpathy('${escapeHtml(post.id)}')"
@@ -1259,10 +1494,143 @@
         function openNewPostModal() {
             const modal = document.getElementById('new-post-modal');
             const alertBox = document.getElementById('post-guard-alert');
+            const pollToggle = document.getElementById('post-poll-toggle');
+            const pollFields = document.getElementById('post-poll-fields');
             if (alertBox) alertBox.classList.add('hidden');
+            if (pollToggle) pollToggle.checked = false;
+            if (pollFields) pollFields.classList.add('hidden');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             document.getElementById('post-title').focus();
+        }
+
+        function togglePollInputs() {
+            const toggle = document.getElementById('post-poll-toggle');
+            const fields = document.getElementById('post-poll-fields');
+            if (toggle && fields) {
+                fields.classList.toggle('hidden', !toggle.checked);
+            }
+        }
+
+        function closeNewPostModal() {
+            const modal = document.getElementById('new-post-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function handleCreatePost(event) {
+            event.preventDefault();
+            const title = document.getElementById('post-title').value.trim();
+            const category = document.getElementById('post-category').value;
+            const target = document.getElementById('post-target').value;
+            const grade = document.getElementById('post-grade').value;
+            const urgent = document.getElementById('post-urgent').checked;
+            const content = document.getElementById('post-content').value.trim();
+            const colorInput = document.querySelector('input[name="noteColor"]:checked');
+            const color = colorInput ? colorInput.value : 'yellow';
+            const alertBox = document.getElementById('post-guard-alert');
+            const alertMsg = document.getElementById('post-guard-message');
+
+            if (!title || !content) return;
+
+            // 📊 ミニ投票オプションの収集
+            let pollData = null;
+            const pollToggle = document.getElementById('post-poll-toggle');
+            if (pollToggle && pollToggle.checked) {
+                const rawOpts = [
+                    document.getElementById('poll-opt-1').value.trim(),
+                    document.getElementById('poll-opt-2').value.trim(),
+                    document.getElementById('poll-opt-3').value.trim()
+                ].filter(v => v.length > 0);
+
+                if (rawOpts.length < 2) {
+                    if (alertBox && alertMsg) {
+                        alertMsg.textContent = 'ミニ投票をつけるときは選択肢を2つ以上入力してね！';
+                        alertBox.classList.remove('hidden');
+                    }
+                    return;
+                }
+                pollData = {
+                    options: rawOpts.map(label => ({ label, votes: 0 }))
+                };
+            }
+
+            // 自動安全チェック（タイトル＋本文＋投票選択肢）
+            const pollTextForCheck = pollData ? pollData.options.map(o => o.label).join('\n') : '';
+            const safety = checkContentSafety(`${title}\n${content}\n${pollTextForCheck}`);
+            if (!safety.ok) {
+                if (alertBox && alertMsg) {
+                    alertMsg.textContent = safety.reason;
+                    alertBox.classList.remove('hidden');
+                }
+                showToast('校内ルールによりブロックされました');
+                return;
+            }
+
+            // 連投制限チェック
+            const rate = checkRateLimit();
+            if (!rate.ok) {
+                if (alertBox && alertMsg) {
+                    alertMsg.textContent = rate.reason;
+                    alertBox.classList.remove('hidden');
+                }
+                showToast('連投防止によりブロックされました');
+                return;
+            }
+            lastPostTimestamp = Date.now();
+            if (alertBox) alertBox.classList.add('hidden');
+
+            const newPost = {
+                id: 'post-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                title,
+                category,
+                target,
+                grade,
+                content,
+                color,
+                urgent,
+                solved: false,
+                empathy: 0,
+                cheer: 0,
+                createdAt: 'たった今',
+                answers: [],
+                poll: pollData,
+                reportCount: 0
+            };
+
+            posts.unshift(newPost);
+            myPostIds.add(newPost.id);
+            seenAnswerCounts[newPost.id] = 0;
+            saveMyPostIds();
+            saveSeenCounts();
+            saveLocalPosts();
+            document.getElementById('new-post-form').reset();
+            closeNewPostModal();
+            renderPosts();
+            showToast('みんなの掲示板に新しい付箋を貼りました！');
+
+            await insertPostToSupabase(newPost);
+        }
+
+        // 🔖 ブックマーク（あとで見る）切替
+        function toggleBookmark(postId) {
+            if (bookmarkedPostIds.has(postId)) {
+                bookmarkedPostIds.delete(postId);
+                showToast('保存リストから外しました');
+            } else {
+                bookmarkedPostIds.add(postId);
+                showToast('⭐「あとで見る」に保存しました！');
+            }
+            saveBookmarks();
+            renderPosts();
+            if (activePostId === postId) {
+                const post = posts.find(p => p.id === postId);
+                if (post) renderDetailModal(post);
+            }
+        }
+
+        function toggleBookmarkFromModal() {
+            if (activePostId) toggleBookmark(activePostId);
         }
 
         function closeNewPostModal() {
@@ -1380,7 +1748,17 @@
             const post = posts.find(p => p.id === postId);
             if (!post) return;
             activePostId = postId;
+
+            // 🔔 自分の付箋を開いたら未読通知を既読にする
+            if (myPostIds.has(postId)) {
+                seenAnswerCounts[postId] = post.answers.length;
+                saveSeenCounts();
+                checkMyPostNotifications();
+            }
+
             cancelDeletePost();
+            cancelReportPost();
+            closeEditPostBox();
             const ansAlert = document.getElementById('answer-guard-alert');
             if (ansAlert) ansAlert.classList.add('hidden');
             renderDetailModal(post);
@@ -1422,21 +1800,91 @@
 
             const solveBtn = document.getElementById('detail-solve-btn');
             const deleteBtn = document.getElementById('detail-delete-btn');
+            const editBtn = document.getElementById('detail-edit-btn');
+            const bookmarkBtn = document.getElementById('detail-bookmark-btn');
+            const reportBtn = document.getElementById('detail-report-btn');
+            const reportText = document.getElementById('detail-report-text');
             const hasManageAuth = canManagePost(post.id);
+            const isBookmarked = bookmarkedPostIds.has(post.id);
+            const isReported = reportedPostIds.has(post.id);
+
+            if (bookmarkBtn) {
+                bookmarkBtn.innerHTML = isBookmarked
+                    ? `<i class="fa-solid fa-star text-amber-500"></i> 保存済`
+                    : `<i class="fa-regular fa-star"></i> 保存`;
+                bookmarkBtn.className = isBookmarked
+                    ? 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-400 transition-colors cursor-pointer'
+                    : 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-white/80 hover:bg-white text-amber-700 border border-amber-300 transition-colors cursor-pointer';
+            }
+
+            if (reportBtn && reportText) {
+                if (isReported) {
+                    reportBtn.className = 'bg-rose-100 text-rose-700 px-2.5 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1 cursor-default';
+                    reportText.textContent = `報告済 (${post.reportCount || 1})`;
+                } else {
+                    reportBtn.className = 'bg-white/75 hover:bg-rose-50 text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1 transition-colors cursor-pointer';
+                    reportText.textContent = isAdminMode && (post.reportCount || 0) > 0 ? `報告 (${post.reportCount})` : '報告';
+                }
+            }
 
             if (hasManageAuth) {
+                editBtn.classList.remove('hidden');
                 solveBtn.classList.remove('hidden');
                 deleteBtn.classList.remove('hidden');
                 solveBtn.innerHTML = post.solved
                     ? `<i class="fa-solid fa-rotate-left"></i> 受付中に戻す`
                     : `<i class="fa-solid fa-check"></i> 解決済みにする`;
             } else {
+                editBtn.classList.add('hidden');
                 solveBtn.classList.add('hidden');
                 deleteBtn.classList.add('hidden');
             }
 
             document.getElementById('detail-title').textContent = post.title;
             document.getElementById('detail-content').textContent = post.content;
+
+            // 📊 ミニ投票ボックスの描画
+            const pollBox = document.getElementById('detail-poll-box');
+            if (pollBox) {
+                if (post.poll && Array.isArray(post.poll.options) && post.poll.options.length > 0) {
+                    pollBox.classList.remove('hidden');
+                    const totalVotes = post.poll.options.reduce((sum, o) => sum + (Number(o.votes) || 0), 0);
+                    const myChoice = myPollVotes[post.id];
+
+                    pollBox.innerHTML = `
+                        <div class="flex items-center justify-between text-xs font-extrabold text-slate-700 mb-1.5">
+                            <span class="flex items-center gap-1.5"><i class="fa-solid fa-square-poll-vertical text-sky-600"></i> みんなのミニ投票</span>
+                            <span class="text-[11px] text-slate-500">合計 ${totalVotes} 票</span>
+                        </div>
+                        <div class="space-y-2">
+                            ${post.poll.options.map((opt, idx) => {
+                                const votes = Number(opt.votes) || 0;
+                                const pct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
+                                const isSelected = myChoice === idx;
+                                return `
+                                    <button
+                                        type="button"
+                                        onclick="votePollOption(${idx})"
+                                        class="w-full text-left relative overflow-hidden rounded-xl border ${isSelected ? 'border-sky-500 ring-2 ring-sky-300 bg-sky-50/60' : 'border-slate-200 bg-white hover:bg-slate-50'} px-3 py-2 transition-all cursor-pointer"
+                                    >
+                                        <div class="absolute inset-y-0 left-0 ${isSelected ? 'bg-sky-200/60' : 'bg-slate-200/50'} transition-all duration-300" style="width: ${pct}%"></div>
+                                        <div class="relative flex items-center justify-between text-xs font-bold text-slate-800 gap-2">
+                                            <span class="flex items-center gap-1.5">
+                                                ${isSelected ? '<i class="fa-solid fa-circle-check text-sky-600"></i>' : '<i class="fa-regular fa-circle text-slate-400"></i>'}
+                                                <span>${escapeHtml(opt.label)}</span>
+                                            </span>
+                                            <span class="font-extrabold text-slate-700 shrink-0">${votes}票 (${pct}%)</span>
+                                        </div>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                } else {
+                    pollBox.classList.add('hidden');
+                }
+            }
+
             document.getElementById('detail-grade').innerHTML = `<i class="fa-solid fa-user-pen"></i> ${escapeHtml(post.grade)} ・ ${escapeHtml(post.createdAt)}`;
             document.getElementById('detail-empathy-count').textContent = post.empathy;
             document.getElementById('detail-cheer-count').textContent = post.cheer;
@@ -1541,7 +1989,119 @@
             renderPosts();
             showToast('返信を削除しました');
 
-            await updatePostInSupabase(post.id, { answers: post.answers });
+            await updatePostInSupabase(post.id, { answers: buildAnswersPayload(post) });
+        }
+
+        // 📊 ミニ投票に投票する
+        async function votePollOption(optionIdx) {
+            const post = posts.find(p => p.id === activePostId);
+            if (!post || !post.poll || !post.poll.options[optionIdx]) return;
+
+            const prevIdx = myPollVotes[post.id];
+            if (prevIdx === optionIdx) {
+                showToast('すでにこの選択肢に投票済みです！');
+                return;
+            }
+
+            if (typeof prevIdx === 'number' && post.poll.options[prevIdx]) {
+                post.poll.options[prevIdx].votes = Math.max(0, (Number(post.poll.options[prevIdx].votes) || 0) - 1);
+            }
+            post.poll.options[optionIdx].votes = (Number(post.poll.options[optionIdx].votes) || 0) + 1;
+            myPollVotes[post.id] = optionIdx;
+
+            savePollVotes();
+            saveLocalPosts();
+            renderDetailModal(post);
+            showToast('投票しました！');
+
+            await updatePostInSupabase(post.id, { answers: buildAnswersPayload(post) });
+        }
+
+        // ✏️ 自分の付箋を編集する
+        function openEditPostBox() {
+            const post = posts.find(p => p.id === activePostId);
+            if (!post || !canManagePost(post.id)) return;
+            document.getElementById('edit-post-title').value = post.title;
+            document.getElementById('edit-post-content').value = post.content;
+            const errBox = document.getElementById('edit-guard-alert');
+            if (errBox) errBox.classList.add('hidden');
+            document.getElementById('detail-edit-box').classList.remove('hidden');
+        }
+
+        function closeEditPostBox() {
+            const box = document.getElementById('detail-edit-box');
+            if (box) box.classList.add('hidden');
+        }
+
+        async function saveEditedPost() {
+            const post = posts.find(p => p.id === activePostId);
+            if (!post || !canManagePost(post.id)) return;
+
+            const newTitle = document.getElementById('edit-post-title').value.trim();
+            const newContent = document.getElementById('edit-post-content').value.trim();
+            const errBox = document.getElementById('edit-guard-alert');
+
+            if (!newTitle || !newContent) return;
+
+            const safety = checkContentSafety(`${newTitle}\n${newContent}`);
+            if (!safety.ok) {
+                if (errBox) {
+                    errBox.textContent = safety.reason;
+                    errBox.classList.remove('hidden');
+                }
+                return;
+            }
+
+            post.title = newTitle;
+            post.content = newContent;
+            saveLocalPosts();
+            closeEditPostBox();
+            renderDetailModal(post);
+            renderPosts();
+            showToast('✏️ 付箋の内容を更新しました！');
+
+            await updatePostInSupabase(post.id, {
+                title: post.title,
+                content: post.content
+            });
+        }
+
+        // 🚩 校内ルール違反の報告（見守り機能）
+        function requestReportPost() {
+            if (!activePostId) return;
+            if (reportedPostIds.has(activePostId)) {
+                showToast('この付箋はすでに報告済みです');
+                return;
+            }
+            document.getElementById('report-confirm-bar').classList.remove('hidden');
+        }
+
+        function cancelReportPost() {
+            const bar = document.getElementById('report-confirm-bar');
+            if (bar) bar.classList.add('hidden');
+        }
+
+        async function confirmReportPost() {
+            const post = posts.find(p => p.id === activePostId);
+            if (!post || reportedPostIds.has(post.id)) return;
+
+            reportedPostIds.add(post.id);
+            post.reportCount = (post.reportCount || 0) + 1;
+            saveReports();
+            saveLocalPosts();
+            cancelReportPost();
+
+            if (post.reportCount >= 3 && !isAdminMode) {
+                closeDetailModal();
+                renderPosts();
+                showToast('🚩 報告を受け付けました。安全のため一時非表示になりました');
+            } else {
+                renderDetailModal(post);
+                renderPosts();
+                showToast('🚩 報告を受け付けました。ご協力ありがとうございます');
+            }
+
+            await updatePostInSupabase(post.id, { answers: buildAnswersPayload(post) });
         }
 
         function toggleEmpathyFromModal() {
@@ -1611,13 +2171,17 @@
 
             myAnswerIds.add(newAnswerId);
             saveMyAnswerIds();
+            if (myPostIds.has(post.id)) {
+                seenAnswerCounts[post.id] = post.answers.length;
+                saveSeenCounts();
+            }
             input.value = '';
             saveLocalPosts();
             renderDetailModal(post);
             renderPosts();
             showToast('優しい返信を貼りました！');
 
-            await updatePostInSupabase(post.id, { answers: post.answers });
+            await updatePostInSupabase(post.id, { answers: buildAnswersPayload(post) });
         }
 
         async function askAiHelper() {
@@ -1794,7 +2358,7 @@
             renderPosts();
             showToast('AI先生がヒントを届けてくれました！');
 
-            await updatePostInSupabase(post.id, { answers: post.answers });
+            await updatePostInSupabase(post.id, { answers: buildAnswersPayload(post) });
         }
 
         function requestDeletePost() {
