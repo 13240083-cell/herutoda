@@ -99,6 +99,38 @@
         ::-webkit-scrollbar-thumb:hover {
             background: rgba(107, 76, 53, 0.55);
         }
+        /* 🎉 リアクション押下時のアニメーション演出 */
+        @keyframes reactionPop {
+            0% { transform: scale(1); }
+            35% { transform: scale(1.35) rotate(-8deg); }
+            70% { transform: scale(0.92) rotate(4deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        .animate-reaction-pop {
+            animation: reactionPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes floatUpEmoji {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(0.7) rotate(0deg);
+            }
+            40% {
+                opacity: 1;
+                transform: translate(calc(-50% + var(--drift-x, 0px)), -26px) scale(1.25) rotate(var(--rot, 10deg));
+            }
+            100% {
+                opacity: 0;
+                transform: translate(calc(-50% + var(--drift-x2, 0px)), -58px) scale(0.95) rotate(var(--rot2, -10deg));
+            }
+        }
+        .floating-reaction-emoji {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            font-size: 1.35rem;
+            user-select: none;
+            animation: floatUpEmoji 0.85s ease-out forwards;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -487,16 +519,31 @@
 
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-black/10 text-xs font-bold text-slate-700">
                         <span id="detail-grade" class="inline-flex items-center gap-1.5"></span>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <button id="detail-empathy-btn" onclick="toggleEmpathyFromModal()" class="bg-white/90 hover:bg-white px-3 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1.5 transition-transform active:scale-95 cursor-pointer">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button id="detail-empathy-btn" onclick="triggerReactionFromModal('empathy', event)" class="bg-white/90 hover:bg-white px-2.5 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1 transition-all active:scale-95 cursor-pointer">
                                 <span>👍</span>
                                 <span>わかる！</span>
                                 <span id="detail-empathy-count" class="font-extrabold">0</span>
                             </button>
-                            <button id="detail-cheer-btn" onclick="toggleCheerFromModal()" class="bg-white/90 hover:bg-white px-3 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1.5 transition-transform active:scale-95 cursor-pointer">
+                            <button id="detail-cheer-btn" onclick="triggerReactionFromModal('cheer', event)" class="bg-white/90 hover:bg-white px-2.5 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1 transition-all active:scale-95 cursor-pointer">
                                 <span>📣</span>
                                 <span>応援</span>
                                 <span id="detail-cheer-count" class="font-extrabold">0</span>
+                            </button>
+                            <button id="detail-insight-btn" onclick="triggerReactionFromModal('insight', event)" class="bg-white/90 hover:bg-white px-2.5 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1 transition-all active:scale-95 cursor-pointer">
+                                <span>💡</span>
+                                <span>なるほど</span>
+                                <span id="detail-insight-count" class="font-extrabold">0</span>
+                            </button>
+                            <button id="detail-thanks-btn" onclick="triggerReactionFromModal('thanks', event)" class="bg-white/90 hover:bg-white px-2.5 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1 transition-all active:scale-95 cursor-pointer">
+                                <span>🙏</span>
+                                <span>ありがとう</span>
+                                <span id="detail-thanks-count" class="font-extrabold">0</span>
+                            </button>
+                            <button id="detail-fire-btn" onclick="triggerReactionFromModal('fire', event)" class="bg-white/90 hover:bg-white px-2.5 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1 transition-all active:scale-95 cursor-pointer">
+                                <span>🔥</span>
+                                <span>ファイト</span>
+                                <span id="detail-fire-count" class="font-extrabold">0</span>
                             </button>
                             <button id="detail-report-btn" onclick="requestReportPost()" title="校内ルール違反を報告" class="bg-white/75 hover:bg-rose-50 text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1 transition-colors cursor-pointer">
                                 <i class="fa-solid fa-flag text-[11px]"></i>
@@ -685,7 +732,17 @@
         // この端末で押したリアクション＆自分が貼った付箋ID・返信ID・保存・通報・投票管理
         const myReactions = {
             empathy: new Set(),
-            cheer: new Set()
+            cheer: new Set(),
+            insight: new Set(),
+            thanks: new Set(),
+            fire: new Set()
+        };
+        const REACTION_META = {
+            empathy: { emoji: '👍', label: 'わかる！', activeClass: 'bg-amber-200 ring-2 ring-amber-400' },
+            cheer:   { emoji: '📣', label: '応援',     activeClass: 'bg-rose-200 ring-2 ring-rose-400' },
+            insight: { emoji: '💡', label: 'なるほど', activeClass: 'bg-yellow-200 ring-2 ring-yellow-500' },
+            thanks:  { emoji: '🙏', label: 'ありがとう', activeClass: 'bg-emerald-200 ring-2 ring-emerald-400' },
+            fire:    { emoji: '🔥', label: 'ファイト', activeClass: 'bg-orange-200 ring-2 ring-orange-400' }
         };
         const myPostIds = new Set();
         const myAnswerIds = new Set();
@@ -717,12 +774,11 @@
                 const rawReactions = safeGetStorage(REACTIONS_KEY);
                 if (rawReactions) {
                     const parsed = JSON.parse(rawReactions);
-                    if (Array.isArray(parsed.empathy)) {
-                        parsed.empathy.forEach(id => myReactions.empathy.add(id));
-                    }
-                    if (Array.isArray(parsed.cheer)) {
-                        parsed.cheer.forEach(id => myReactions.cheer.add(id));
-                    }
+                    ['empathy', 'cheer', 'insight', 'thanks', 'fire'].forEach(type => {
+                        if (Array.isArray(parsed[type])) {
+                            parsed[type].forEach(id => myReactions[type].add(id));
+                        }
+                    });
                 }
 
                 const rawMyPosts = safeGetStorage(MY_POSTS_KEY);
@@ -792,8 +848,88 @@
         function saveLocalReactions() {
             safeSetStorage(REACTIONS_KEY, JSON.stringify({
                 empathy: Array.from(myReactions.empathy),
-                cheer: Array.from(myReactions.cheer)
+                cheer: Array.from(myReactions.cheer),
+                insight: Array.from(myReactions.insight),
+                thanks: Array.from(myReactions.thanks),
+                fire: Array.from(myReactions.fire)
             }));
+        }
+
+        // ✨ リアクション押下時の絵文字フワッと舞い上がり演出
+        function spawnReactionBurst(emoji, evt) {
+            let baseX = window.innerWidth / 2;
+            let baseY = window.innerHeight / 2;
+            if (evt && evt.currentTarget) {
+                const rect = evt.currentTarget.getBoundingClientRect();
+                baseX = rect.left + rect.width / 2;
+                baseY = rect.top + rect.height / 2;
+                evt.currentTarget.classList.remove('animate-reaction-pop');
+                void evt.currentTarget.offsetWidth;
+                evt.currentTarget.classList.add('animate-reaction-pop');
+            } else if (evt && typeof evt.clientX === 'number') {
+                baseX = evt.clientX;
+                baseY = evt.clientY;
+            }
+
+            const count = 4;
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('span');
+                el.className = 'floating-reaction-emoji';
+                el.textContent = emoji;
+                const drift1 = (Math.random() - 0.5) * 44;
+                const drift2 = drift1 + (Math.random() - 0.5) * 36;
+                const rot1 = (Math.random() - 0.5) * 35;
+                const rot2 = (Math.random() - 0.5) * 50;
+                el.style.left = `${baseX}px`;
+                el.style.top = `${baseY - 6}px`;
+                el.style.setProperty('--drift-x', `${drift1}px`);
+                el.style.setProperty('--drift-x2', `${drift2}px`);
+                el.style.setProperty('--rot', `${rot1}deg`);
+                el.style.setProperty('--rot2', `${rot2}deg`);
+                el.style.animationDelay = `${i * 0.05}s`;
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 950);
+            }
+        }
+        // Supabaseのanswers配列に埋め込んだメタデータ（投票・報告数・追加リアクション）と通常返信を分離・結合するヘルパー
+        function normalizePostData(rawPost) {
+            const rawAnswers = Array.isArray(rawPost.answers) ? rawPost.answers : [];
+            const metaItem = rawAnswers.find(a => a && a.isMeta === true);
+            const normalAnswers = rawAnswers.filter(a => !a || a.isMeta !== true);
+            const poll = rawPost.poll || (metaItem && metaItem.poll ? metaItem.poll : null);
+            const reportCount = typeof rawPost.reportCount === 'number'
+                ? rawPost.reportCount
+                : (metaItem && typeof metaItem.reportCount === 'number' ? metaItem.reportCount : 0);
+            const extraReactions = (metaItem && metaItem.extraReactions) || {};
+
+            return {
+                ...rawPost,
+                answers: normalAnswers,
+                poll,
+                reportCount,
+                insight: typeof rawPost.insight === 'number' ? rawPost.insight : Number(extraReactions.insight || 0),
+                thanks: typeof rawPost.thanks === 'number' ? rawPost.thanks : Number(extraReactions.thanks || 0),
+                fire: typeof rawPost.fire === 'number' ? rawPost.fire : Number(extraReactions.fire || 0)
+            };
+        }
+
+        function buildAnswersPayload(post) {
+            const list = [...(post.answers || [])];
+            const hasExtraReactions = (post.insight || 0) > 0 || (post.thanks || 0) > 0 || (post.fire || 0) > 0;
+            if (post.poll || (post.reportCount && post.reportCount > 0) || hasExtraReactions) {
+                list.push({
+                    id: 'meta-' + post.id,
+                    isMeta: true,
+                    poll: post.poll || null,
+                    reportCount: post.reportCount || 0,
+                    extraReactions: {
+                        insight: post.insight || 0,
+                        thanks: post.thanks || 0,
+                        fire: post.fire || 0
+                    }
+                });
+            }
+            return list;
         }
 
         function saveMyPostIds() {
@@ -820,65 +956,33 @@
             safeSetStorage(SEEN_COUNTS_KEY, JSON.stringify(seenAnswerCounts));
         }
 
-        // Supabaseのanswers配列に埋め込んだメタデータ（投票・報告数）と通常返信を分離・結合するヘルパー
-        function normalizePostData(rawPost) {
-            const rawAnswers = Array.isArray(rawPost.answers) ? rawPost.answers : [];
-            const metaItem = rawAnswers.find(a => a && a.isMeta === true);
-            const normalAnswers = rawAnswers.filter(a => !a || a.isMeta !== true);
-            const poll = rawPost.poll || (metaItem && metaItem.poll ? metaItem.poll : null);
-            const reportCount = typeof rawPost.reportCount === 'number'
-                ? rawPost.reportCount
-                : (metaItem && typeof metaItem.reportCount === 'number' ? metaItem.reportCount : 0);
-
-            return {
-                ...rawPost,
-                answers: normalAnswers,
-                poll,
-                reportCount
-            };
-        }
-
-        function buildAnswersPayload(post) {
-            const list = [...(post.answers || [])];
-            if (post.poll || (post.reportCount && post.reportCount > 0)) {
-                list.push({
-                    id: 'meta-' + post.id,
-                    isMeta: true,
-                    poll: post.poll || null,
-                    reportCount: post.reportCount || 0
-                });
-            }
-            return list;
-        }
-
-        // 🔔 自分の付箋についた新着返信チェック
+        // 🔔 自分の付箋への新しい返信をチェックして通知バッジを更新
         function checkMyPostNotifications() {
             const badge = document.getElementById('notify-badge');
             const textEl = document.getElementById('notify-text');
             if (!badge || !textEl) return;
 
-            let totalNewReplies = 0;
-            let targetPost = null;
+            let totalNew = 0;
+            latestNotifiedPostId = null;
 
-            for (const post of posts) {
+            posts.forEach(post => {
                 if (myPostIds.has(post.id)) {
-                    const currentCount = post.answers.length;
+                    const currentCount = Array.isArray(post.answers) ? post.answers.length : 0;
+                    const seenCount = typeof seenAnswerCounts[post.id] === 'number' ? seenAnswerCounts[post.id] : currentCount;
+                    if (currentCount > seenCount) {
+                        totalNew += (currentCount - seenCount);
+                        if (!latestNotifiedPostId) latestNotifiedPostId = post.id;
+                    }
                     if (typeof seenAnswerCounts[post.id] !== 'number') {
                         seenAnswerCounts[post.id] = currentCount;
-                    } else if (currentCount > seenAnswerCounts[post.id]) {
-                        totalNewReplies += (currentCount - seenAnswerCounts[post.id]);
-                        if (!targetPost) targetPost = post;
                     }
                 }
-            }
-            saveSeenCounts();
+            });
 
-            if (totalNewReplies > 0 && targetPost) {
-                latestNotifiedPostId = targetPost.id;
-                textEl.textContent = `新しい返信が${totalNewReplies}件あります！`;
+            if (totalNew > 0 && latestNotifiedPostId) {
+                textEl.textContent = `新しい返信が${totalNew}件あります！`;
                 badge.classList.remove('hidden');
             } else {
-                latestNotifiedPostId = null;
                 badge.classList.add('hidden');
             }
         }
@@ -887,25 +991,6 @@
             if (latestNotifiedPostId) {
                 openDetailModal(latestNotifiedPostId);
             }
-        }
-
-        function saveLocalPosts() {
-            safeSetStorage(STORAGE_KEY, JSON.stringify(posts));
-        }
-
-        function saveLocalReactions() {
-            safeSetStorage(REACTIONS_KEY, JSON.stringify({
-                empathy: Array.from(myReactions.empathy),
-                cheer: Array.from(myReactions.cheer)
-            }));
-        }
-
-        function saveMyPostIds() {
-            safeSetStorage(MY_POSTS_KEY, JSON.stringify(Array.from(myPostIds)));
-        }
-
-        function saveMyAnswerIds() {
-            safeSetStorage(MY_ANSWERS_KEY, JSON.stringify(Array.from(myAnswerIds)));
         }
 
         // SHA-256暗号化ハッシュ関数（crypto.subtle 非対応環境フォールバック付き）
@@ -1404,11 +1489,26 @@
             grid.innerHTML = filtered.map((post, idx) => {
                 const style = NOTE_STYLES[post.color] || NOTE_STYLES.yellow;
                 const rotateClass = idx % 2 === 0 ? '-rotate-[0.6deg]' : 'rotate-[0.6deg]';
-                const empathyActive = myReactions.empathy.has(post.id);
-                const cheerActive = myReactions.cheer.has(post.id);
                 const isBookmarked = bookmarkedPostIds.has(post.id);
                 const hasBestAnswer = Array.isArray(post.answers) && post.answers.some(a => a.isBest);
                 const isHiddenByReport = (post.reportCount || 0) >= 3;
+
+                const reactionButtonsHtml = ['empathy', 'cheer', 'insight', 'thanks', 'fire'].map(type => {
+                    const meta = REACTION_META[type];
+                    const isActive = myReactions[type].has(post.id);
+                    const count = Number(post[type] || 0);
+                    return `
+                        <button
+                            type="button"
+                            title="${meta.label}"
+                            onclick="toggleReaction('${escapeHtml(post.id)}', '${type}', event)"
+                            class="${isActive ? meta.activeClass : 'bg-white/85 hover:bg-white'} text-slate-800 font-extrabold px-2 py-1 rounded-full shadow-sm inline-flex items-center gap-0.5 transition-all active:scale-90 cursor-pointer"
+                        >
+                            <span>${meta.emoji}</span>
+                            <span>${count}</span>
+                        </button>
+                    `;
+                }).join('');
 
                 return `
                     <article
@@ -1462,47 +1562,36 @@
                             </p>
                         </div>
 
-                        <div class="pt-3 border-t border-black/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <div class="flex items-center gap-1.5 text-slate-700 font-bold">
-                                <i class="fa-solid fa-user-pen text-slate-500"></i>
-                                <span>${escapeHtml(post.grade)}</span>
-                                <span class="text-slate-400">・</span>
-                                <span class="text-[11px] text-slate-500 font-medium">${escapeHtml(post.createdAt)}</span>
+                        <div class="pt-3 border-t border-black/10 flex flex-col gap-2 text-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5 text-slate-700 font-bold">
+                                    <i class="fa-solid fa-user-pen text-slate-500"></i>
+                                    <span>${escapeHtml(post.grade)}</span>
+                                    <span class="text-slate-400">・</span>
+                                    <span class="text-[11px] text-slate-500 font-medium">${escapeHtml(post.createdAt)}</span>
+                                </div>
+                                <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+                                    <button
+                                        type="button"
+                                        onclick="toggleBookmark('${escapeHtml(post.id)}')"
+                                        title="あとで見る（保存）"
+                                        class="${isBookmarked ? 'bg-amber-300 text-amber-900 ring-2 ring-amber-500' : 'bg-white/85 hover:bg-white text-slate-500'} font-extrabold px-2 py-1 rounded-full shadow-sm inline-flex items-center transition-transform active:scale-90 cursor-pointer"
+                                    >
+                                        <i class="${isBookmarked ? 'fa-solid' : 'fa-regular'} fa-star text-xs"></i>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onclick="openDetailModal('${escapeHtml(post.id)}')"
+                                        class="bg-white/85 hover:bg-white text-slate-800 font-extrabold px-2.5 py-1 rounded-full shadow-sm inline-flex items-center gap-1 cursor-pointer"
+                                    >
+                                        <i class="fa-regular fa-comment-dots text-emerald-700"></i>
+                                        <span>${post.answers.length}</span>
+                                    </button>
+                                </div>
                             </div>
 
-                            <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
-                                <button
-                                    type="button"
-                                    onclick="toggleBookmark('${escapeHtml(post.id)}')"
-                                    title="あとで見る（保存）"
-                                    class="${isBookmarked ? 'bg-amber-300 text-amber-900 ring-2 ring-amber-500' : 'bg-white/85 hover:bg-white text-slate-500'} font-extrabold px-2 py-1 rounded-full shadow-sm inline-flex items-center transition-transform active:scale-90 cursor-pointer"
-                                >
-                                    <i class="${isBookmarked ? 'fa-solid' : 'fa-regular'} fa-star text-xs"></i>
-                                </button>
-                                <button
-                                    type="button"
-                                    onclick="toggleEmpathy('${escapeHtml(post.id)}')"
-                                    class="${empathyActive ? 'bg-amber-200 ring-2 ring-amber-400' : 'bg-white/85 hover:bg-white'} text-slate-800 font-extrabold px-2.5 py-1 rounded-full shadow-sm inline-flex items-center gap-1 transition-transform active:scale-90 cursor-pointer"
-                                >
-                                    <span>👍</span>
-                                    <span>${post.empathy}</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onclick="toggleCheer('${escapeHtml(post.id)}')"
-                                    class="${cheerActive ? 'bg-rose-200 ring-2 ring-rose-400' : 'bg-white/85 hover:bg-white'} text-slate-800 font-extrabold px-2.5 py-1 rounded-full shadow-sm inline-flex items-center gap-1 transition-transform active:scale-90 cursor-pointer"
-                                >
-                                    <span>📣</span>
-                                    <span>${post.cheer}</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onclick="openDetailModal('${escapeHtml(post.id)}')"
-                                    class="bg-white/85 hover:bg-white text-slate-800 font-extrabold px-2.5 py-1 rounded-full shadow-sm inline-flex items-center gap-1 cursor-pointer"
-                                >
-                                    <i class="fa-regular fa-comment-dots text-emerald-700"></i>
-                                    <span>${post.answers.length}</span>
-                                </button>
+                            <div class="flex flex-wrap items-center gap-1" onclick="event.stopPropagation()">
+                                ${reactionButtonsHtml}
                             </div>
                         </div>
                     </article>
@@ -1625,6 +1714,9 @@
                 solved: false,
                 empathy: 0,
                 cheer: 0,
+                insight: 0,
+                thanks: 0,
+                fire: 0,
                 createdAt: 'たった今',
                 answers: [],
                 poll: pollData,
@@ -1666,115 +1758,35 @@
             if (activePostId) toggleBookmark(activePostId);
         }
 
-        function closeNewPostModal() {
-            const modal = document.getElementById('new-post-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        async function handleCreatePost(event) {
-            event.preventDefault();
-            const title = document.getElementById('post-title').value.trim();
-            const category = document.getElementById('post-category').value;
-            const target = document.getElementById('post-target').value;
-            const grade = document.getElementById('post-grade').value;
-            const urgent = document.getElementById('post-urgent').checked;
-            const content = document.getElementById('post-content').value.trim();
-            const colorInput = document.querySelector('input[name="noteColor"]:checked');
-            const color = colorInput ? colorInput.value : 'yellow';
-            const alertBox = document.getElementById('post-guard-alert');
-            const alertMsg = document.getElementById('post-guard-message');
-
-            if (!title || !content) return;
-
-            // 自動安全チェック（タイトル＋本文）
-            const safety = checkContentSafety(`${title}\n${content}`);
-            if (!safety.ok) {
-                if (alertBox && alertMsg) {
-                    alertMsg.textContent = safety.reason;
-                    alertBox.classList.remove('hidden');
-                }
-                showToast('校内ルールによりブロックされました');
-                return;
-            }
-
-            // 連投制限チェック
-            const rate = checkRateLimit();
-            if (!rate.ok) {
-                if (alertBox && alertMsg) {
-                    alertMsg.textContent = rate.reason;
-                    alertBox.classList.remove('hidden');
-                }
-                showToast('連投防止によりブロックされました');
-                return;
-            }
-            lastPostTimestamp = Date.now();
-            if (alertBox) alertBox.classList.add('hidden');
-
-            const newPost = {
-                id: 'post-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-                title,
-                category,
-                target,
-                grade,
-                content,
-                color,
-                urgent,
-                solved: false,
-                empathy: 0,
-                cheer: 0,
-                createdAt: 'たった今',
-                answers: []
-            };
-
-            posts.unshift(newPost);
-            myPostIds.add(newPost.id);
-            saveMyPostIds();
-            saveLocalPosts();
-            document.getElementById('new-post-form').reset();
-            closeNewPostModal();
-            renderPosts();
-            showToast('みんなの掲示板に新しい付箋を貼りました！');
-
-            await insertPostToSupabase(newPost);
-        }
-
-        async function toggleEmpathy(postId) {
+        async function toggleReaction(postId, type, evt) {
             const post = posts.find(p => p.id === postId);
-            if (!post) return;
+            const meta = REACTION_META[type];
+            if (!post || !meta) return;
 
-            if (myReactions.empathy.has(postId)) {
-                myReactions.empathy.delete(postId);
-                post.empathy = Math.max(0, post.empathy - 1);
+            const isAdding = !myReactions[type].has(postId);
+            if (isAdding) {
+                myReactions[type].add(postId);
+                post[type] = (Number(post[type]) || 0) + 1;
+                spawnReactionBurst(meta.emoji, evt);
             } else {
-                myReactions.empathy.add(postId);
-                post.empathy += 1;
+                myReactions[type].delete(postId);
+                post[type] = Math.max(0, (Number(post[type]) || 0) - 1);
             }
+
             saveLocalPosts();
             saveLocalReactions();
             renderPosts();
             if (activePostId === postId) renderDetailModal(post);
 
-            await updatePostInSupabase(postId, { empathy: post.empathy });
+            if (type === 'empathy' || type === 'cheer') {
+                await updatePostInSupabase(postId, { [type]: post[type] });
+            } else {
+                await updatePostInSupabase(postId, { answers: buildAnswersPayload(post) });
+            }
         }
 
-        async function toggleCheer(postId) {
-            const post = posts.find(p => p.id === postId);
-            if (!post) return;
-
-            if (myReactions.cheer.has(postId)) {
-                myReactions.cheer.delete(postId);
-                post.cheer = Math.max(0, post.cheer - 1);
-            } else {
-                myReactions.cheer.add(postId);
-                post.cheer += 1;
-            }
-            saveLocalPosts();
-            saveLocalReactions();
-            renderPosts();
-            if (activePostId === postId) renderDetailModal(post);
-
-            await updatePostInSupabase(postId, { cheer: post.cheer });
+        function triggerReactionFromModal(type, evt) {
+            if (activePostId) toggleReaction(activePostId, type, evt);
         }
 
         function openDetailModal(postId) {
@@ -1919,8 +1931,16 @@
             }
 
             document.getElementById('detail-grade').innerHTML = `<i class="fa-solid fa-user-pen"></i> ${escapeHtml(post.grade)} ・ ${escapeHtml(post.createdAt)}`;
-            document.getElementById('detail-empathy-count').textContent = post.empathy;
-            document.getElementById('detail-cheer-count').textContent = post.cheer;
+            ['empathy', 'cheer', 'insight', 'thanks', 'fire'].forEach(type => {
+                const countEl = document.getElementById(`detail-${type}-count`);
+                const btnEl = document.getElementById(`detail-${type}-btn`);
+                const meta = REACTION_META[type];
+                if (countEl) countEl.textContent = Number(post[type] || 0);
+                if (btnEl && meta) {
+                    const isActive = myReactions[type].has(post.id);
+                    btnEl.className = `${isActive ? meta.activeClass : 'bg-white/90 hover:bg-white'} px-2.5 py-1.5 rounded-full shadow-sm inline-flex items-center gap-1 transition-all active:scale-95 cursor-pointer`;
+                }
+            });
             document.getElementById('detail-answer-count').textContent = post.answers.length;
 
             const listEl = document.getElementById('detail-answers-list');
@@ -2135,14 +2155,6 @@
             }
 
             await updatePostInSupabase(post.id, { answers: buildAnswersPayload(post) });
-        }
-
-        function toggleEmpathyFromModal() {
-            if (activePostId) toggleEmpathy(activePostId);
-        }
-
-        function toggleCheerFromModal() {
-            if (activePostId) toggleCheer(activePostId);
         }
 
         async function toggleSolvedFromModal() {
