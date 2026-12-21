@@ -17,57 +17,202 @@
     <style>
         body {
             font-family: 'Noto Sans JP', sans-serif;
-            background-color: #d6c2a8;
-            background-image: radial-gradient(#b59d7e 1.5px, transparent 1.5px);
-            background-size: 22px 22px;
+            background-color: #d4be9f;
+            background-image:
+                radial-gradient(rgba(140, 102, 66, 0.22) 1.4px, transparent 1.4px),
+                linear-gradient(180deg, rgba(255, 245, 228, 0.28) 0%, rgba(168, 130, 92, 0.14) 100%);
+            background-size: 22px 22px, 100% 100%;
             color: #1e293b;
         }
         .font-round {
             font-family: 'Zen Maru Gothic', 'Noto Sans JP', sans-serif;
         }
-        /* メインボードの枠と質感 */
+        /* ヘッダー（大本のエメラルド系を保った教室の黒板風） */
+        .chalkboard-header {
+            background-color: #0c7c60;
+            background-image:
+                radial-gradient(ellipse at 16% 32%, rgba(255, 255, 255, 0.085) 0%, transparent 52%),
+                radial-gradient(ellipse at 52% 72%, rgba(255, 255, 255, 0.05) 0%, transparent 48%),
+                radial-gradient(ellipse at 82% 28%, rgba(255, 255, 255, 0.07) 0%, transparent 50%),
+                repeating-linear-gradient(178deg, rgba(255, 255, 255, 0.018) 0px, rgba(255, 255, 255, 0.018) 2px, transparent 2px, transparent 9px);
+            border-top: 4px solid #6f4b32;
+            box-shadow: 0 6px 14px rgba(42, 27, 16, 0.22), inset 0 2px 10px rgba(0, 0, 0, 0.16);
+        }
+        /* ルール帯：黒板下端の少し濃いエリア */
+        .chalk-tray-bar {
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        /* 教室の黒板についている木製チョーク受けレール */
+        .header-chalk-ledge {
+            height: 11px;
+            background: linear-gradient(180deg, #8e6443 0%, #6f4b32 52%, #4d3320 100%);
+            border-top: 1px solid rgba(255, 232, 198, 0.32);
+            box-shadow: 0 4px 8px rgba(36, 22, 12, 0.28);
+        }
+        /* メインボード：学校の木枠コルクボード風 */
         .bulletin-board {
-            background-color: #e8dec8;
-            border: 8px solid #6b4c35;
-            box-shadow: 0 12px 28px rgba(45, 30, 18, 0.25), inset 0 2px 10px rgba(0, 0, 0, 0.08);
+            background-color: #e2d0b4;
+            background-image:
+                radial-gradient(rgba(122, 82, 46, 0.17) 1.1px, transparent 1.4px),
+                radial-gradient(rgba(255, 249, 236, 0.38) 1.1px, transparent 1.5px),
+                radial-gradient(rgba(158, 112, 68, 0.14) 1.8px, transparent 2.3px),
+                radial-gradient(ellipse at 30% 20%, rgba(255, 246, 226, 0.28) 0%, transparent 60%),
+                radial-gradient(ellipse at 75% 80%, rgba(152, 108, 66, 0.12) 0%, transparent 58%);
+            background-size: 15px 15px, 23px 23px, 37px 37px, 100% 100%, 100% 100%;
+            background-position: 0 0, 8px 11px, 4px 17px, 0 0, 0 0;
+            border: 10px solid #714d33;
+            box-shadow:
+                0 14px 32px rgba(42, 27, 16, 0.30),
+                0 0 0 2px #4c3320,
+                inset 0 0 0 2px rgba(255, 230, 196, 0.26),
+                inset 0 4px 16px rgba(60, 36, 18, 0.22);
         }
-        /* 検索・フィルターカードの縁取り */
+        @media (min-width: 640px) {
+            .bulletin-board {
+                border-width: 13px;
+            }
+        }
+        /* コルクボード四隅の真鍮ビス風留め具 */
+        .board-corner-pin {
+            width: 12px;
+            height: 12px;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 32% 30%, #f0d7b4 0%, #9c744e 58%, #4d3522 100%);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.34), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+            position: absolute;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .board-corner-pin::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 2px;
+            right: 2px;
+            height: 1.5px;
+            background: rgba(58, 36, 18, 0.55);
+            transform: translateY(-50%) rotate(-32deg);
+            border-radius: 9999px;
+        }
+        /* 木枠上端の小さな掲示板プレート */
+        .board-nameplate {
+            position: absolute;
+            top: -19px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(180deg, #845b3d 0%, #5c3d27 100%);
+            color: #fff8e7;
+            border: 1.5px solid #452d1c;
+            box-shadow: 0 3px 8px rgba(32, 20, 10, 0.28), inset 0 1px 0 rgba(255, 232, 198, 0.32);
+            pointer-events: none;
+            z-index: 5;
+            white-space: nowrap;
+        }
+        /* サイドバーカード共通：掲示板に留めた紙っぽい立体感 */
+        .pinned-card {
+            box-shadow: 2px 5px 12px rgba(45, 30, 18, 0.14);
+        }
+        /* カード上部の画鋲ピン */
+        .card-pin {
+            width: 14px;
+            height: 14px;
+            border-radius: 9999px;
+            position: absolute;
+            pointer-events: none;
+            z-index: 12;
+            box-shadow: 2px 3px 4px rgba(0, 0, 0, 0.32), inset -1.5px -1.5px 2px rgba(0, 0, 0, 0.25), inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.72);
+        }
+        /* カード上部のマスキングテープ装飾 */
+        .washi-tape {
+            position: absolute;
+            pointer-events: none;
+            z-index: 12;
+            border-radius: 2px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+            backdrop-filter: blur(1px);
+        }
+        .washi-amber {
+            background: repeating-linear-gradient(-45deg, rgba(253, 224, 71, 0.68) 0 6px, rgba(251, 191, 36, 0.56) 6px 12px);
+        }
+        .washi-sky {
+            background: repeating-linear-gradient(-45deg, rgba(125, 211, 252, 0.66) 0 6px, rgba(56, 189, 248, 0.45) 6px 12px);
+        }
+        .washi-cream {
+            background: repeating-linear-gradient(-45deg, rgba(255, 251, 235, 0.74) 0 6px, rgba(253, 230, 138, 0.52) 6px 12px);
+        }
+        /* カウントダウンのミニ日めくり風穴飾り */
+        .calendar-hole {
+            width: 7px;
+            height: 7px;
+            border-radius: 9999px;
+            background-color: #dfd0b8;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.26);
+            position: absolute;
+            top: 8px;
+            pointer-events: none;
+        }
+        /* 検索・フィルターカード（クリーム色の掲示メモ風） */
         .filter-panel {
-            background-color: #ffffff;
+            background-color: #fffdf6;
             border: 2.5px solid #e2c044;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+            box-shadow: 2px 5px 12px rgba(45, 30, 18, 0.13);
         }
-        /* 検索バーの枠線 */
+        /* 検索バーの枠線（見出しカード風） */
         .search-bar-wrap {
-            background-color: #ffffff;
+            background-color: #fffdf8;
             border: 2.5px solid #e2c044;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            box-shadow: 2px 5px 11px rgba(45, 30, 18, 0.10);
         }
-        /* ミニ黒板カード */
+        /* ミニ黒板カード（チョーク跡＆木製枠・チョーク受け） */
         .mini-chalkboard {
-            background-color: #1c3d2e;
-            border: 4px solid #6b4c35;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+            background-color: #173527;
+            background-image:
+                radial-gradient(ellipse at 24% 24%, rgba(255, 255, 255, 0.085) 0%, transparent 52%),
+                radial-gradient(ellipse at 78% 72%, rgba(255, 255, 255, 0.06) 0%, transparent 50%),
+                repeating-linear-gradient(174deg, rgba(255, 255, 255, 0.022) 0px, rgba(255, 255, 255, 0.022) 2px, transparent 2px, transparent 7px);
+            border: 5px solid #714d33;
+            border-bottom: 11px solid #5d3e28;
+            box-shadow:
+                2px 6px 14px rgba(32, 20, 10, 0.26),
+                0 0 0 1px #4b3120,
+                inset 0 0 16px rgba(0, 0, 0, 0.28);
         }
-        /* 付箋カード本体 */
+        /* 付箋カード本体（さりげない右下のめくれ影つき） */
         .sticky-note {
             transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
-            box-shadow: 3px 5px 10px rgba(0, 0, 0, 0.12);
+            box-shadow: 3px 6px 12px rgba(45, 30, 18, 0.16);
+        }
+        .sticky-note::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 24px;
+            height: 24px;
+            border-bottom-right-radius: 1rem;
+            background: linear-gradient(135deg, transparent 48%, rgba(65, 45, 25, 0.09) 62%, rgba(255, 255, 255, 0.38) 100%);
+            pointer-events: none;
         }
         .sticky-note:hover {
             transform: translateY(-4px) scale(1.015) rotate(0deg) !important;
-            box-shadow: 6px 12px 20px rgba(0, 0, 0, 0.18);
+            box-shadow: 6px 14px 22px rgba(45, 30, 18, 0.22);
             z-index: 10;
         }
-        /* 半透明セロハンテープ風パーツ */
+        /* 半透明セロハン／マスキングテープ風パーツ */
         .sticky-tape {
-            background-color: rgba(255, 255, 255, 0.58);
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+            background: repeating-linear-gradient(
+                -45deg,
+                rgba(255, 255, 255, 0.64) 0px,
+                rgba(255, 255, 255, 0.64) 6px,
+                rgba(255, 255, 255, 0.44) 6px,
+                rgba(255, 255, 255, 0.44) 12px
+            );
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.11);
             backdrop-filter: blur(1px);
         }
         /* 画鋲ピン風パーツ */
         .push-pin {
-            box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.3), inset -1px -1px 2px rgba(0, 0, 0, 0.25), inset 1px 1px 2px rgba(255, 255, 255, 0.7);
+            box-shadow: 2px 3px 4px rgba(0, 0, 0, 0.32), inset -1.5px -1.5px 2px rgba(0, 0, 0, 0.25), inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.72);
         }
         /* 方眼ノート風付箋 */
         .note-pattern-grid {
@@ -166,6 +311,9 @@
             color: #78350f !important;
         }
         /* 🏷️ クイック検索タグ */
+        .quick-tag-btn {
+            box-shadow: 0 1px 3px rgba(45, 30, 18, 0.08);
+        }
         .quick-tag-btn.active {
             background-color: #0e8a6b !important;
             color: #ffffff !important;
@@ -176,13 +324,13 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-    <!-- トップヘッダー（エメラルドグリーン） -->
-    <header class="bg-[#0e8a6b] text-white shadow-md">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-col">
-                <div class="flex items-center gap-2.5">
-                    <h1 class="text-2xl sm:text-3xl font-black tracking-tight font-round">ヘルトダ</h1>
-                    <span class="bg-[#ffd43b] text-[#1e293b] text-xs font-extrabold px-2.5 py-0.5 rounded-full shadow-sm">
+    <!-- トップヘッダー（元のエメラルドグリーン帯＋ほのかな黒板質感） -->
+    <header class="chalkboard-header bg-[#0e8a6b] text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-col min-w-0">
+                <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+                    <h1 class="text-2xl sm:text-3xl font-black tracking-tight font-round leading-none">ヘルトダ</h1>
+                    <span class="bg-[#ffd43b] text-[#1e293b] text-[11px] sm:text-xs font-extrabold px-2.5 py-0.5 rounded-full shadow-sm shrink-0">
                         校内掲示板
                     </span>
                     <button type="button" onclick="fetchPosts(true)" title="クリックで最新データに更新" id="sync-badge" class="bg-emerald-900/50 hover:bg-emerald-900/70 text-emerald-100 text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 transition-colors cursor-pointer">
@@ -199,122 +347,154 @@
                         <span id="notify-text">新着返信あり！</span>
                     </button>
                 </div>
-                <p class="text-xs sm:text-sm text-emerald-50 font-medium mt-0.5">
+                <p class="text-[11px] sm:text-sm text-emerald-50 font-medium mt-1">
                     中学生みんなで助け合う！匿名勉強＆悩み相談ボード
                 </p>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5">
-                <button onclick="openNewPostModal()" class="bg-[#ffd43b] hover:bg-[#fcc419] active:scale-95 text-[#1e293b] font-extrabold text-sm sm:text-base px-5 py-2.5 rounded-full shadow-md transition-all flex items-center gap-2 cursor-pointer">
-                    <i class="fa-solid fa-plus text-sm"></i>
-                    <span>付箋を貼る</span>
-                </button>
-            </div>
+            <button
+                type="button"
+                onclick="openNewPostModal()"
+                class="bg-[#ffd43b] hover:bg-[#fcc419] text-[#1e293b] font-extrabold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 inline-flex items-center gap-1.5 shrink-0 cursor-pointer border-2 border-[#e5b822]"
+            >
+                <i class="fa-solid fa-plus text-xs"></i>
+                <span>付箋を貼る</span>
+            </button>
         </div>
 
-        <!-- 校内ルール帯（濃いグリーン＋黄色ライン） -->
-        <div class="bg-[#0a5c47] border-t-2 border-[#ffd43b] px-4 py-2 text-center">
-            <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm">
-                <span class="bg-[#ffd43b] text-[#1e293b] font-extrabold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
-                    <i class="fa-solid fa-shield-halved text-xs"></i>
+        <!-- 校内ルール帯 -->
+        <div class="chalk-tray-bar relative bg-[#095642] border-t-2 border-[#ffd43b] px-4 py-1.5 sm:py-2">
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-xs">
+                <span class="bg-[#ffd43b] text-[#1e293b] font-extrabold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 text-[11px] shrink-0">
+                    <i class="fa-solid fa-shield-halved text-[10px]"></i>
                     <span>校内ルール</span>
                 </span>
-                <span class="text-white font-bold tracking-wide">
+                <span class="text-white font-bold tracking-wide text-[11px] sm:text-xs text-center">
                     みんなが安心して使えるように、優しく思いやりのある言葉で書き込みましょう！
                 </span>
             </div>
         </div>
+
+        <!-- 教室の黒板らしい木製チョーク受け＋チョーク＆黒板消し -->
+        <div class="header-chalk-ledge relative">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-full relative">
+                <div class="flex items-end gap-2 absolute right-5 sm:right-7 bottom-[10px] pointer-events-none" aria-hidden="true">
+                    <span class="w-7 h-[4.5px] bg-white/95 rounded-t-[2px] shadow-sm -rotate-1"></span>
+                    <span class="w-5 h-[4.5px] bg-[#ffd43b] rounded-t-[2px] shadow-sm rotate-1"></span>
+                    <span class="hidden sm:block w-4 h-[4.5px] bg-rose-200 rounded-t-[2px] shadow-sm"></span>
+                    <span class="inline-flex flex-col rounded-t-[3px] overflow-hidden shadow-sm ml-1">
+                        <span class="w-8 h-[4.5px] bg-slate-800 block border-b border-slate-700"></span>
+                        <span class="w-8 h-[4.5px] bg-orange-600 block"></span>
+                    </span>
+                </div>
+            </div>
+        </div>
     </header>
 
-    <!-- メインコンテンツエリア -->
+    <!-- メインコンテンツエリア（初期設定：左サイドバー＋右ボードの2列構成） -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7">
-        <div class="bulletin-board rounded-3xl p-4 sm:p-6 lg:p-7">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+        <div class="bulletin-board relative rounded-3xl p-4 sm:p-6 pt-5 sm:pt-7">
+            <!-- 木枠上端の掲示板ネームプレート -->
+            <div class="board-nameplate hidden sm:inline-flex items-center gap-1.5 px-3.5 py-0.5 rounded-full text-[11px] font-extrabold tracking-wide" aria-hidden="true">
+                <i class="fa-solid fa-thumbtack text-[#ffd43b] text-[10px]"></i>
+                <span>校内おたすけ掲示板</span>
+            </div>
+            <!-- コルクボード四隅の真鍮ビス風留め具 -->
+            <span class="board-corner-pin top-2 left-2" aria-hidden="true"></span>
+            <span class="board-corner-pin top-2 right-2" aria-hidden="true"></span>
+            <span class="board-corner-pin bottom-2 left-2" aria-hidden="true"></span>
+            <span class="board-corner-pin bottom-2 right-2" aria-hidden="true"></span>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
 
-                <!-- 左サイドバー：付箋をさがす＆ミニ黒板 -->
-                <aside class="lg:col-span-3 space-y-4">
-                    <!-- 絞り込みカード -->
-                    <div class="filter-panel rounded-2xl p-4 sm:p-5">
-                        <div class="flex items-center justify-between mb-3.5">
-                            <h2 class="text-sm sm:text-base font-extrabold text-slate-800 flex items-center gap-1.5">
+                <!-- 左サイドバー（絞り込み＋各種勉強ツール） -->
+                <aside class="lg:col-span-4 xl:col-span-3 space-y-5">
+
+                    <!-- 絞り込みパネル（緑の画鋲で留めた掲示メモ風） -->
+                    <div class="filter-panel relative rounded-2xl p-4 pt-5 space-y-3">
+                        <span class="card-pin bg-emerald-600 -top-2 left-1/2 -translate-x-1/2" aria-hidden="true"></span>
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
                                 <i class="fa-solid fa-filter text-[#f59f00]"></i>
-                                <span>付箋をさがす</span>
+                                <span>絞り込み</span>
                             </h2>
-                            <button onclick="resetFilters()" class="text-xs font-bold text-emerald-700 hover:underline cursor-pointer">
+                            <button type="button" onclick="resetFilters()" class="text-xs font-bold text-emerald-700 hover:underline cursor-pointer">
                                 リセット
                             </button>
                         </div>
 
-                        <div class="space-y-3.5">
-                            <div>
-                                <label for="filter-category" class="block text-xs font-bold text-slate-600 mb-1">
-                                    カテゴリー
-                                </label>
-                                <select id="filter-category" onchange="renderPosts()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
-                                    <option value="all">すべてのテーマ</option>
-                                    <option value="授業・定期テスト">授業・定期テスト</option>
-                                    <option value="部活・学校生活">部活・学校生活</option>
-                                    <option value="高校受験・進路">高校受験・進路</option>
-                                    <option value="友だち・人間関係">友だち・人間関係</option>
-                                    <option value="雑談・おすすめ勉強法">雑談・おすすめ勉強法</option>
-                                </select>
-                            </div>
+                        <div>
+                            <label for="filter-category" class="block text-[11px] font-bold text-slate-600 mb-1">
+                                カテゴリー
+                            </label>
+                            <select id="filter-category" onchange="renderPosts()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
+                                <option value="all">すべてのテーマ</option>
+                                <option value="授業・定期テスト">授業・定期テスト</option>
+                                <option value="部活・学校生活">部活・学校生活</option>
+                                <option value="高校受験・進路">高校受験・進路</option>
+                                <option value="友だち・人間関係">友だち・人間関係</option>
+                                <option value="雑談・おすすめ勉強法">雑談・おすすめ勉強法</option>
+                            </select>
+                        </div>
 
-                            <div>
-                                <label for="filter-target" class="block text-xs font-bold text-slate-600 mb-1">
-                                    回答希望者
-                                </label>
-                                <select id="filter-target" onchange="renderPosts()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
-                                    <option value="all">誰でもOK</option>
-                                    <option value="先輩へ">先輩へ</option>
-                                    <option value="先生へ">先生へ</option>
-                                    <option value="同級生へ">同級生へ</option>
-                                </select>
-                            </div>
+                        <div>
+                            <label for="filter-target" class="block text-[11px] font-bold text-slate-600 mb-1">
+                                回答希望者
+                            </label>
+                            <select id="filter-target" onchange="renderPosts()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
+                                <option value="all">誰でもOK</option>
+                                <option value="先輩へ">先輩へ</option>
+                                <option value="先生へ">先生へ</option>
+                                <option value="同級生へ">同級生へ</option>
+                            </select>
+                        </div>
 
-                            <div>
-                                <label for="filter-status" class="block text-xs font-bold text-slate-600 mb-1">
-                                    状態・保存
-                                </label>
-                                <select id="filter-status" onchange="renderPosts()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
-                                    <option value="all">すべて表示</option>
-                                    <option value="open">受付中のみ</option>
-                                    <option value="solved">解決済みのみ</option>
-                                    <option value="bookmarked">⭐ 保存した付箋のみ</option>
-                                    <option value="mine">📌 自分の付箋のみ</option>
-                                </select>
-                            </div>
+                        <div>
+                            <label for="filter-status" class="block text-[11px] font-bold text-slate-600 mb-1">
+                                状態・保存
+                            </label>
+                            <select id="filter-status" onchange="renderPosts()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
+                                <option value="all">すべて表示</option>
+                                <option value="open">受付中のみ</option>
+                                <option value="solved">解決済みのみ</option>
+                                <option value="bookmarked">⭐ 保存した付箋のみ</option>
+                                <option value="mine">📌 自分の付箋のみ</option>
+                            </select>
+                        </div>
 
-                            <div>
-                                <label for="sort-order" class="block text-xs font-bold text-slate-600 mb-1">
-                                    並び替え
-                                </label>
-                                <select id="sort-order" onchange="renderPosts()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
-                                    <option value="newest">新着順</option>
-                                    <option value="unanswered">🙋 回答待ち優先</option>
-                                    <option value="empathy">👍 わかる！が多い順</option>
-                                </select>
-                            </div>
+                        <div>
+                            <label for="sort-order" class="block text-[11px] font-bold text-slate-600 mb-1">
+                                並び替え
+                            </label>
+                            <select id="sort-order" onchange="renderPosts()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
+                                <option value="newest">新着順</option>
+                                <option value="unanswered">🙋 回答待ち優先</option>
+                                <option value="empathy">👍 わかる！が多い順</option>
+                            </select>
                         </div>
                     </div>
 
-                    <!-- 🥠 今日のお勉強おみくじ -->
-                    <div id="omikuji-card" class="bg-white border-2 border-amber-300 rounded-2xl p-4 shadow-sm text-center relative overflow-hidden transition-all">
-                        <div class="absolute -right-3 -top-3 text-4xl opacity-10 select-none">🥠</div>
-                        <h3 class="text-sm font-extrabold text-amber-800 mb-2 flex items-center justify-center gap-1.5 relative z-10">
-                            <i class="fa-solid fa-star text-amber-500"></i> 今日のお勉強おみくじ
-                        </h3>
-                        <div id="omikuji-result" class="text-xs text-slate-700 font-bold mb-3 min-h-[40px] flex flex-col items-center justify-center gap-1 relative z-10">
-                            今日の運勢とアドバイスは？
+                    <!-- 🥠 今日のお勉強おみくじ（和紙風マステで留めたカード） -->
+                    <div id="omikuji-card" class="pinned-card bg-[#fffdf7] border-2 border-amber-300 rounded-2xl p-4 pt-5 text-center relative transition-all">
+                        <span class="washi-tape washi-amber w-16 h-4 -top-2 left-1/2 -translate-x-1/2 rotate-1" aria-hidden="true"></span>
+                        <div class="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none" aria-hidden="true">
+                            <div class="absolute -right-3 -top-3 text-4xl opacity-10 select-none">🥠</div>
+                        </div>
+                        <div class="relative z-10">
+                            <h3 class="text-sm font-extrabold text-amber-800 mb-2 flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-star text-amber-500"></i> 今日のお勉強おみくじ
+                            </h3>
+                            <div id="omikuji-result" class="text-xs text-slate-700 font-bold mb-3 min-h-[54px] flex flex-col items-center justify-center gap-1 px-1">
+                                今日の運勢とアドバイスは？
+                            </div>
                         </div>
                         <button id="omikuji-btn" onclick="drawOmikuji()" class="bg-[#ffd43b] hover:bg-[#fcc419] text-slate-900 font-extrabold text-xs px-4 py-2 rounded-full w-full relative z-10 shadow-sm cursor-pointer transition-colors">
                             おみくじを引く！
                         </button>
                     </div>
-
-                    <!-- ⏱️ ミニ集中タイマー -->
-                    <div class="bg-white border-2 border-[#6b4c35] rounded-2xl p-4 shadow-sm text-center">
-                        <div class="flex items-center justify-between mb-2">
+                    <!-- ⏱️ ミニ集中タイマー（赤い画鋲で留めたメモカード） -->
+                    <div class="pinned-card relative bg-[#fffdf9] border-2 border-[#6b4c35] rounded-2xl p-4 pt-5 text-center">
+                        <span class="card-pin bg-rose-500 -top-2 left-1/2 -translate-x-1/2" aria-hidden="true"></span>
+                        <div class="flex items-center justify-between mb-1">
                             <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5 mx-auto">
                                 <i class="fa-solid fa-stopwatch text-rose-500"></i> ミニ集中タイマー
                             </h3>
@@ -322,99 +502,112 @@
                                 <i class="fa-solid fa-bell"></i>
                             </button>
                         </div>
-                        <div id="timer-display" class="text-3xl font-black text-slate-700 font-round mb-2 tracking-widest tabular-nums">00:00</div>
+                        <div id="timer-display" class="text-3xl font-black text-slate-700 font-round my-2 tracking-widest tabular-nums">00:00</div>
                         <!-- カスタム時間入力 -->
-                        <div class="flex items-center justify-center gap-1.5 mb-3 mt-1">
+                        <div class="flex items-center justify-center gap-2 mb-3">
                             <input type="number" id="custom-timer-min" min="1" max="999" placeholder="分" class="w-16 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold text-center focus:border-emerald-600 focus:outline-none">
-                            <button onclick="setCustomTimer()" class="timer-sub-btn text-[10px] font-extrabold px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer">設定</button>
-                        </div>
-                        <div class="flex justify-center gap-2">
+                        <div class="flex items-center justify-center gap-2">
                             <button id="timer-toggle-btn" onclick="toggleTimer()" class="bg-[#0e8a6b] hover:bg-[#0a6e55] text-white text-xs font-bold px-4 py-1.5 rounded-full flex-1 transition-colors cursor-pointer">スタート</button>
-                            <button onclick="resetTimer()" class="timer-sub-btn bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer"><i class="fa-solid fa-rotate-right"></i></button>
+                            <button onclick="resetTimer()" title="タイマーをリセット" class="timer-sub-btn bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-full shrink-0 transition-colors cursor-pointer"><i class="fa-solid fa-rotate-right"></i></button>
                         </div>
                     </div>
 
-                    <!-- ⏳ 自分だけの目標カウントダウン -->
-                    <div class="bg-white border-2 border-sky-300 rounded-2xl p-4 shadow-sm text-center">
+                    <!-- ⏳ 自分だけの目標カウントダウン（日めくりカレンダー風） -->
+                    <div class="pinned-card relative bg-[#fffdf9] border-2 border-sky-300 rounded-2xl p-4 pt-5 text-center">
+                        <span class="washi-tape washi-sky w-16 h-4 -top-2 left-1/2 -translate-x-1/2 -rotate-1" aria-hidden="true"></span>
+                        <span class="calendar-hole left-4" aria-hidden="true"></span>
+                        <span class="calendar-hole right-4" aria-hidden="true"></span>
                         <div class="flex items-center justify-between mb-1.5">
                             <h3 class="text-sm font-extrabold text-sky-800 flex items-center gap-1.5">
                                 <i class="fa-solid fa-hourglass-half text-sky-500"></i> 目標カウントダウン
                             </h3>
                             <button type="button" onclick="toggleCountdownForm()" title="目標を登録・変更" class="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer">設定</button>
                         </div>
-                        <div id="countdown-display" class="py-1 text-xs text-slate-500 font-bold">
+                        <div id="countdown-display" class="py-2 text-xs text-slate-500 font-bold min-h-[48px] flex flex-col items-center justify-center">
                             テストや行事の日を登録しよう！
                         </div>
-                        <div id="countdown-form" class="hidden mt-2.5 pt-2.5 border-t border-slate-200 space-y-2 text-left">
+                        <div id="countdown-form" class="hidden mt-2 pt-2.5 border-t border-slate-200 space-y-2 text-left">
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-600 mb-0.5">目標名（例：期末テスト）</label>
-                                <input type="text" id="countdown-title-input" maxlength="30" placeholder="例：学年末テスト" class="w-full rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold focus:border-sky-500 focus:outline-none">
+                                <input type="text" id="countdown-title-input" maxlength="30" placeholder="例：学年末テスト" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold focus:border-sky-500 focus:outline-none">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-600 mb-0.5">日付</label>
-                                <input type="date" id="countdown-date-input" class="w-full rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold focus:border-sky-500 focus:outline-none">
+                                <input type="date" id="countdown-date-input" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold focus:border-sky-500 focus:outline-none">
                             </div>
                             <div class="flex gap-1.5 pt-0.5">
-                                <button type="button" onclick="saveCountdown()" class="flex-1 bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-extrabold py-1 rounded-full cursor-pointer">保存</button>
-                                <button type="button" onclick="clearCountdown()" class="timer-sub-btn bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold px-2.5 py-1 rounded-full cursor-pointer">消す</button>
+                                <button type="button" onclick="saveCountdown()" class="flex-1 bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold py-1.5 rounded-full cursor-pointer">保存</button>
+                                <button type="button" onclick="clearCountdown()" class="timer-sub-btn bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-full cursor-pointer">消す</button>
                             </div>
                         </div>
                         <p class="text-[10px] text-slate-400 mt-1.5">※この端末だけに保存されます</p>
                     </div>
 
                     <!-- ミニ黒板カード（連続アクセス記録＆今日の自分メモ） -->
-                    <div class="mini-chalkboard rounded-2xl p-4 text-white space-y-3">
+                    <div class="mini-chalkboard relative rounded-2xl p-4 pt-5 pb-6 text-white flex flex-col gap-3">
+                        <span class="card-pin bg-amber-300 -top-2.5 left-1/2 -translate-x-1/2" aria-hidden="true"></span>
                         <div>
-                            <div class="flex items-center justify-between gap-1 mb-2 flex-wrap">
+                            <div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
                                 <div class="flex items-center gap-1.5 text-[#ffd43b] font-extrabold text-xs sm:text-sm">
                                     <i class="fa-solid fa-chalkboard-user"></i>
                                     <span>きょうの掲示板メモ</span>
                                 </div>
-                                <span id="streak-badge" class="bg-amber-400/20 border border-amber-300/50 text-[#ffd43b] text-[10px] font-extrabold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                                <span id="streak-badge" class="bg-amber-400/20 border border-dashed border-amber-300/70 text-[#ffd43b] text-[10px] font-extrabold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
                                     🔥 <span id="streak-count">1</span>日連続
                                 </span>
                             </div>
-                            <p class="text-xs leading-relaxed text-emerald-50">
+                            <p class="text-[11px] leading-relaxed text-emerald-50">
                                 「わかる！」や「応援」ボタンだけでも、悩んでいる仲間の大きな励みになります。気軽にリアクションしてみよう！
                             </p>
                         </div>
 
                         <!-- ✅ 今日の自分メモ（ミニTODOチェックリスト） -->
-                        <div class="pt-2.5 border-t border-white/15">
-                            <div class="text-[11px] font-extrabold text-emerald-200 mb-1.5 flex items-center gap-1">
+                        <div class="pt-2.5 border-t border-dashed border-white/30">
+                            <div class="text-[11px] font-extrabold text-emerald-200 mb-1.5 flex items-center gap-1.5">
                                 <i class="fa-solid fa-list-check text-[#ffd43b]"></i>
                                 <span>今日の自分メモ（TODO）</span>
                             </div>
-                            <form onsubmit="addTodoItem(event)" class="flex gap-1 mb-2">
-                                <input type="text" id="todo-input" maxlength="40" placeholder="例：英単語20個" class="flex-1 min-w-0 rounded-lg bg-white/15 border border-white/25 px-2 py-1 text-[11px] text-white placeholder-white/55 focus:outline-none focus:border-[#ffd43b]">
-                                <button type="submit" class="bg-[#ffd43b] hover:bg-[#fcc419] text-slate-900 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0 cursor-pointer">＋</button>
+                            <form onsubmit="addTodoItem(event)" class="flex gap-1.5 mb-2">
+                                <input type="text" id="todo-input" maxlength="40" placeholder="例：英単語20個" class="flex-1 min-w-0 rounded-lg bg-white/15 border border-white/25 px-2.5 py-1 text-xs text-white placeholder-white/55 focus:outline-none focus:border-[#ffd43b]">
+                                <button type="submit" class="bg-[#ffd43b] hover:bg-[#fcc419] text-slate-900 text-xs font-extrabold px-2.5 py-1 rounded-lg shrink-0 cursor-pointer">＋</button>
                             </form>
                             <ul id="todo-list" class="space-y-1 max-h-36 overflow-y-auto text-[11px]">
                                 <!-- JSでTODOを描画 -->
                             </ul>
                         </div>
+                        <!-- チョーク受けに置いたミニチョーク＆黒板消し -->
+                        <div class="flex items-end gap-1.5 absolute right-3 bottom-0 pointer-events-none" aria-hidden="true">
+                            <span class="w-6 h-[3.5px] bg-white/95 rounded-t-[2px] shadow-xs -rotate-1"></span>
+                            <span class="w-4 h-[3.5px] bg-[#ffd43b] rounded-t-[2px] shadow-xs rotate-1"></span>
+                            <span class="inline-flex flex-col rounded-t-[2px] overflow-hidden shadow-xs ml-0.5">
+                                <span class="w-6 h-[3.5px] bg-slate-800 block"></span>
+                                <span class="w-6 h-[3.5px] bg-orange-600 block"></span>
+                            </span>
+                        </div>
                     </div>
+
                 </aside>
 
-                <!-- 右メインエリア：検索バー＆付箋グリッド -->
-                <section class="lg:col-span-9 space-y-5">
-                    <!-- キーワード検索バー -->
-                    <div class="search-bar-wrap rounded-2xl px-4 py-2.5 flex items-center gap-2.5">
-                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm"></i>
+                <!-- 右メインエリア（検索バー＋クイックタグ＋付箋一覧） -->
+                <section class="lg:col-span-8 xl:col-span-9 space-y-4">
+                    <!-- 検索バー（マステで留めた見出しカード風） -->
+                    <div class="search-bar-wrap relative rounded-2xl px-4 py-2.5 flex items-center gap-2.5">
+                        <span class="washi-tape washi-cream hidden sm:block w-12 h-3 -top-2 left-5 -rotate-2" aria-hidden="true"></span>
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm shrink-0"></i>
                         <input
                             type="text"
                             id="search-input"
                             oninput="renderPosts()"
-                            placeholder="キーワード検索（例：英語、定期テスト、部活、高校見学）"
-                            class="w-full bg-transparent text-xs sm:text-sm font-medium text-slate-700 placeholder-slate-400 focus:outline-none"
+                            placeholder="キーワードでさがす（例：英語、定期テスト、部活、高校受験）"
+                            class="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-slate-700 placeholder-slate-400 focus:outline-none"
                         >
-                        <button id="clear-search-btn" onclick="clearSearch()" class="hidden text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer">
+                        <button id="clear-search-btn" onclick="clearSearch()" class="hidden text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer shrink-0">
                             <i class="fa-solid fa-circle-xmark"></i>
                         </button>
                     </div>
 
-                    <!-- 🏷️ ワンタップ・クイック検索タグ -->
-                    <div id="quick-tags-bar" class="flex flex-wrap items-center gap-1.5 -mt-2">
+                    <!-- 🏷️ クイック検索タグ（元の折り返し表示） -->
+                    <div id="quick-tags-bar" class="flex flex-wrap items-center gap-1.5">
                         <!-- JSでタグを描画 -->
                     </div>
 
@@ -796,12 +989,17 @@
                         placeholder="自分の経験やおすすめの勉強法、励ましの言葉を書いてみよう！"
                         class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium focus:border-emerald-600 focus:outline-none"
                     ></textarea>
-                    <div class="flex items-center justify-between -mt-1.5 px-1">
-                        <span id="answer-draft-notice" class="hidden text-[10px] font-bold text-amber-600">📝 下書きを復元しました</span>
+
+                    <!-- ✍️ 下書き自動復元のお知らせ・文字数カウンター -->
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div id="answer-draft-notice" class="hidden text-[11px] font-bold text-amber-700 inline-flex items-center gap-2">
+                            <span>📝 書きかけの下書きを自動復元しました</span>
+                            <button type="button" onclick="clearAnswerDraft()" class="underline hover:text-rose-600 cursor-pointer">消す</button>
+                        </div>
                         <span id="answer-input-count" class="text-[10px] font-bold text-slate-400 tabular-nums ml-auto">0 / 600</span>
                     </div>
 
-                    <!-- 返信時NGワード・個人情報警告メッセージ -->
+                    <!-- 返信時NGワード・個人情報・連投警告メッセージ -->
                     <div id="answer-guard-alert" class="hidden bg-rose-50 border-2 border-rose-300 text-rose-700 rounded-2xl p-3 text-xs font-extrabold flex items-start gap-2">
                         <i class="fa-solid fa-triangle-exclamation text-rose-500 text-sm mt-0.5"></i>
                         <span id="answer-guard-message">思いやりのある言葉に書き直してね！</span>
@@ -809,8 +1007,8 @@
 
                     <div class="flex justify-end">
                         <button type="submit" class="bg-[#0e8a6b] hover:bg-[#0a6e55] text-white font-extrabold text-xs sm:text-sm px-5 py-2 rounded-full shadow-sm transition-all flex items-center gap-1.5 cursor-pointer">
-                            <i class="fa-solid fa-paper-plane"></i>
-                            <span>返信を貼る</span>
+                            <i class="fa-solid fa-paper-plane text-xs"></i>
+                            <span>アドバイスを送る</span>
                         </button>
                     </div>
                 </form>
@@ -914,7 +1112,6 @@
         let autoRefreshTimer = null;
         let isAdminMode = false;
         let latestNotifiedPostId = null;
-
         // 付箋デザイン定義
         const NOTE_STYLES = {
             yellow:   { bg: 'bg-[#fff176]', headerBg: 'bg-[#fff59d]', rotate: '-rotate-1', pin: 'bg-rose-500' },
@@ -1478,7 +1675,7 @@
                     <button
                         type="button"
                         onclick="toggleQuickTag('${escapeHtml(tag)}')"
-                        class="quick-tag-btn ${isActive ? 'active' : ''} bg-white/90 hover:bg-white text-slate-700 border border-slate-300/80 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm transition-all cursor-pointer"
+                        class="quick-tag-btn ${isActive ? 'active' : ''} bg-white/90 hover:bg-amber-50 text-slate-700 border border-slate-300/80 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-2xs transition-all cursor-pointer"
                     >#${escapeHtml(tag)}</button>
                 `;
             }).join('');
@@ -2199,69 +2396,78 @@
 
             // 1-2. ローマ字すり抜け（例：baka / k u z u / ＢＡＫＡ など）チェック
             for (const rWord of NG_ROMAJI_WORDS) {
-                if (normalized.includes(rWord)) {
+                const normRWord = normalizeForCheck(rWord);
+                if (normRWord && normalized.includes(normRWord)) {
                     return {
                         ok: false,
-                        reason: 'ローマ字や記号を使った不適切な表現も投稿できません。優しい言葉に書き直してね！'
+                        reason: 'みんなが傷つく言葉や不適切な表現が含まれているため投稿できません。優しい言葉に書き直してね！'
                     };
                 }
             }
 
-            // 2. 電話番号の書き込み防止（例：090-1234-5678 / 08012345678）
-            if (/0\d{1,4}[-\s]?\d{1,4}[-\s]?\d{3,4}/.test(text)) {
+            // 2. 個人情報（電話番号・メールアドレス・LINE ID）チェック
+            const halfWidthText = text.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+            const digitsOnly = halfWidthText.replace(/[ー－\-()\s]/g, '');
+            const hasPhone = /(?:^|[^\d])0\d{9,10}(?:[^\d]|$)/.test(digitsOnly) || /0\d{1,4}[-\sー－]\d{1,4}[-\sー－]\d{3,4}/.test(halfWidthText);
+            const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(text);
+            const hasLineId = /line\s*id\s*[:：]?\s*[a-z0-9._-]{3,}/i.test(text);
+            if (hasPhone || hasEmail || hasLineId) {
                 return {
                     ok: false,
-                    reason: '安全のため、電話番号などの個人情報は書き込めません。'
-                };
-            }
-
-            // 3. SNS ID交換・外部リンクの書き込み防止
-            if (/(line|ライン|らいん|insta|インスタ|discord|ディスコード|カカオ|twitter|x\.com|tiktok|http:\/\/|https:\/\/|@)/i.test(text)) {
-                return {
-                    ok: false,
-                    reason: '校内ルールにより、SNSのID交換や外部URLの書き込みは禁止されています。'
-                };
-            }
-
-            // 4. 同じ文字や単語の極端な連続（荒らし防止：例「あああああ…」「ネギネギネギ…」）
-            if (/(.{1,6})\1{5,}/.test(text)) {
-                return {
-                    ok: false,
-                    reason: '同じ言葉の連続が多すぎます。みんなが読みやすい文章にしてね！'
+                    reason: '電話番号・メールアドレス・LINE IDなどの個人情報は安全のため投稿できません。消してから投稿してね！'
                 };
             }
 
             return { ok: true };
         }
 
-        // 連投（連続投稿）防止チェック（15秒以内の連投をブロック）
+        // 連投防止（スパム対策）チェック
         let lastPostTimestamp = 0;
+        const RATE_LIMIT_MS = 10000;
+
         function checkRateLimit() {
             const now = Date.now();
-            const diffSec = Math.ceil((15000 - (now - lastPostTimestamp)) / 1000);
-            if (now - lastPostTimestamp < 15000) {
+            const elapsed = now - lastPostTimestamp;
+            if (lastPostTimestamp > 0 && elapsed < RATE_LIMIT_MS) {
+                const waitSec = Math.ceil((RATE_LIMIT_MS - elapsed) / 1000);
                 return {
                     ok: false,
-                    reason: `連投防止のため、あと${diffSec}秒待ってから投稿してね！`
+                    reason: `連続での投稿は少し待ってね！（あと ${waitSec} 秒）`
                 };
             }
             return { ok: true };
         }
 
-        // トースト通知
-        let toastTimer = null;
+        // トースト通知を表示
+        let toastTimeout = null;
+
         function showToast(message) {
             const toast = document.getElementById('toast');
             const msgEl = document.getElementById('toast-message');
             if (!toast || !msgEl) return;
+
             msgEl.textContent = message;
             toast.classList.remove('opacity-0');
             toast.classList.add('opacity-100');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
                 toast.classList.remove('opacity-100');
                 toast.classList.add('opacity-0');
-            }, 2800);
+            }, 3000);
+        }
+
+        // 返信の下書きを消去
+        function clearAnswerDraft() {
+            if (!activePostId) return;
+            delete answerDrafts[activePostId];
+            safeSetStorage(ANSWER_DRAFTS_KEY, JSON.stringify(answerDrafts));
+            const input = document.getElementById('answer-input');
+            const notice = document.getElementById('answer-draft-notice');
+            if (input) input.value = '';
+            if (notice) notice.classList.add('hidden');
+            updateCharCount('answer-input', 'answer-input-count', 600);
+            showToast('返信の下書きを消去しました');
         }
 
         // 付箋一覧の描画
@@ -2292,10 +2498,10 @@
                 return;
             }
 
-            let filtered = posts.filter(post => {
-                // 🚩 3件以上通報された付箋は一般ユーザーには自動非表示（管理者モードでは確認可能）
-                if ((post.reportCount || 0) >= 3 && !isAdminMode) return false;
+            // 🚩 3件以上通報された付箋は一般ユーザーには自動非表示（管理者モードでは確認可能）
+            const visiblePosts = posts.filter(post => (post.reportCount || 0) < 3 || isAdminMode);
 
+            let filtered = visiblePosts.filter(post => {
                 if (categoryVal !== 'all' && post.category !== categoryVal) return false;
                 if (targetVal !== 'all' && post.target !== targetVal) return false;
                 if (statusVal === 'open' && post.solved) return false;
@@ -2350,10 +2556,10 @@
                             type="button"
                             title="${meta.label}"
                             onclick="toggleReaction('${escapeHtml(post.id)}', '${type}', event)"
-                            class="${isActive ? meta.activeClass : 'bg-white/85 hover:bg-white'} text-slate-800 font-extrabold px-2 py-1 rounded-full shadow-sm inline-flex items-center gap-0.5 transition-all active:scale-90 cursor-pointer"
+                            class="${isActive ? meta.activeClass : 'bg-white/85 hover:bg-white'} text-slate-800 text-[11px] font-extrabold px-2 py-1 rounded-full shadow-sm inline-flex items-center gap-0.5 transition-all active:scale-90 cursor-pointer"
                         >
                             <span>${meta.emoji}</span>
-                            <span>${count}</span>
+                            <span class="tabular-nums">${count}</span>
                         </button>
                     `;
                 }).join('');
@@ -2361,47 +2567,48 @@
                 return `
                     <article
                         onclick="openDetailModal('${escapeHtml(post.id)}')"
-                        class="sticky-note ${style.bg} ${rotateClass} rounded-2xl p-5 pt-6 relative cursor-pointer flex flex-col justify-between border ${isHiddenByReport ? 'border-rose-500 border-2 opacity-75' : 'border-black/10'}"
+                        class="sticky-note ${style.bg} ${rotateClass} rounded-2xl p-4 sm:p-5 pt-6 relative cursor-pointer flex flex-col justify-between border ${isHiddenByReport ? 'border-rose-500 border-2 opacity-75' : 'border-black/10'}"
                     >
                         <div class="sticky-tape w-20 h-5 rounded-sm absolute -top-2.5 left-1/2 -translate-x-1/2 -rotate-1 pointer-events-none"></div>
                         <div class="push-pin ${style.pin} w-3.5 h-3.5 rounded-full absolute top-3 right-3 pointer-events-none"></div>
 
                         <div>
-                            <div class="flex flex-wrap items-center gap-1.5 mb-2.5 pr-4">
+                            <!-- バッジの並び順を統一して高さをスッキリ整理 -->
+                            <div class="flex flex-wrap items-center gap-1 mb-2.5 pr-4">
                                 ${isHiddenByReport
-                                    ? `<span class="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">🚩 通報非表示中 (${post.reportCount}件)</span>`
+                                    ? `<span class="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">🚩 非表示中 (${post.reportCount})</span>`
                                     : ''
                                 }
                                 ${post.solved
-                                    ? `<span class="bg-slate-700 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">解決済</span>`
-                                    : `<span class="bg-[#0e8a6b] text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">受付中</span>`
+                                    ? `<span class="bg-slate-700 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">解決済</span>`
+                                    : `<span class="bg-[#0e8a6b] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">受付中</span>`
                                 }
-                                ${hasBestAnswer
-                                    ? `<span class="bg-amber-400 text-slate-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full inline-flex items-center gap-1"><i class="fa-solid fa-crown text-amber-800"></i>ベストアンサー有</span>`
-                                    : ''
-                                }
-                                ${myPostIds.has(post.id)
-                                    ? `<span class="bg-amber-400 text-slate-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">自分の付箋</span>`
-                                    : ''
-                                }
-                                ${post.poll
-                                    ? `<span class="bg-sky-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full inline-flex items-center gap-1"><i class="fa-solid fa-square-poll-vertical"></i>投票あり</span>`
-                                    : ''
-                                }
-                                <span class="bg-white/85 text-slate-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-black/5">
+                                <span class="bg-white/85 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-black/5">
                                     ${escapeHtml(post.category)}
                                 </span>
                                 ${post.target && post.target !== '誰でも'
-                                    ? `<span class="bg-indigo-600 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">${escapeHtml(post.target)}</span>`
+                                    ? `<span class="bg-indigo-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">${escapeHtml(post.target)}</span>`
                                     : ''
                                 }
                                 ${post.urgent
-                                    ? `<span class="bg-rose-500 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"><i class="fa-solid fa-bolt text-[10px]"></i>お急ぎ</span>`
+                                    ? `<span class="bg-rose-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full inline-flex items-center gap-0.5"><i class="fa-solid fa-bolt text-[9px]"></i>お急ぎ</span>`
+                                    : ''
+                                }
+                                ${hasBestAnswer
+                                    ? `<span class="bg-amber-400 text-slate-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full inline-flex items-center gap-0.5"><i class="fa-solid fa-crown text-amber-800 text-[9px]"></i>ベスト有</span>`
+                                    : ''
+                                }
+                                ${post.poll
+                                    ? `<span class="bg-sky-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full inline-flex items-center gap-0.5"><i class="fa-solid fa-square-poll-vertical text-[9px]"></i>投票</span>`
+                                    : ''
+                                }
+                                ${myPostIds.has(post.id)
+                                    ? `<span class="bg-amber-400 text-slate-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">自分</span>`
                                     : ''
                                 }
                             </div>
 
-                            <h3 class="text-base sm:text-[17px] font-black text-slate-900 leading-snug mb-2 line-clamp-2">
+                            <h3 class="text-[15px] sm:text-base font-black text-slate-900 leading-snug mb-2 line-clamp-2">
                                 ${escapeHtml(post.title)}
                             </h3>
 
@@ -2412,32 +2619,33 @@
 
                         <div class="pt-3 border-t border-black/10 flex flex-col gap-2 text-xs">
                             <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-1.5 text-slate-700 font-bold">
-                                    <i class="fa-solid fa-user-pen text-slate-500"></i>
-                                    <span>${escapeHtml(post.grade)}</span>
-                                    <span class="text-slate-400">・</span>
-                                    <span class="text-[11px] text-slate-500 font-medium">${escapeHtml(post.createdAt)}</span>
+                                <div class="flex items-center gap-1 text-slate-700 font-bold min-w-0">
+                                    <i class="fa-solid fa-user-pen text-slate-500 shrink-0 text-[11px]"></i>
+                                    <span class="truncate text-[11px]">${escapeHtml(post.grade)}</span>
+                                    <span class="text-slate-400 shrink-0">・</span>
+                                    <span class="text-[10px] text-slate-500 font-medium shrink-0 tabular-nums">${escapeHtml(post.createdAt)}</span>
                                 </div>
-                                <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+                                <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
                                     <button
                                         type="button"
                                         onclick="toggleBookmark('${escapeHtml(post.id)}')"
                                         title="あとで見る（保存）"
                                         class="${isBookmarked ? 'bg-amber-300 text-amber-900 ring-2 ring-amber-500' : 'bg-white/85 hover:bg-white text-slate-500'} font-extrabold px-2 py-1 rounded-full shadow-sm inline-flex items-center transition-transform active:scale-90 cursor-pointer"
                                     >
-                                        <i class="${isBookmarked ? 'fa-solid' : 'fa-regular'} fa-star text-xs"></i>
+                                        <i class="${isBookmarked ? 'fa-solid' : 'fa-regular'} fa-star text-[11px]"></i>
                                     </button>
                                     <button
                                         type="button"
                                         onclick="openDetailModal('${escapeHtml(post.id)}')"
-                                        class="bg-white/85 hover:bg-white text-slate-800 font-extrabold px-2.5 py-1 rounded-full shadow-sm inline-flex items-center gap-1 cursor-pointer"
+                                        class="bg-white/85 hover:bg-white text-slate-800 text-[11px] font-extrabold px-2 py-1 rounded-full shadow-sm inline-flex items-center gap-1 cursor-pointer"
                                     >
                                         <i class="fa-regular fa-comment-dots text-emerald-700"></i>
-                                        <span>${post.answers.length}</span>
+                                        <span class="tabular-nums">${post.answers.length}</span>
                                     </button>
                                 </div>
                             </div>
 
+                            <!-- 5つのリアクションボタン -->
                             <div class="flex flex-wrap items-center gap-1" onclick="event.stopPropagation()">
                                 ${reactionButtonsHtml}
                             </div>
