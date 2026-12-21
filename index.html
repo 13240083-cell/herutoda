@@ -255,6 +255,37 @@
                         </div>
                     </div>
 
+                    <!-- 🥠 今日のお勉強おみくじ -->
+                    <div class="bg-white border-2 border-amber-300 rounded-2xl p-4 shadow-sm text-center relative overflow-hidden">
+                        <div class="absolute -right-3 -top-3 text-4xl opacity-10 select-none">🥠</div>
+                        <h3 class="text-sm font-extrabold text-amber-800 mb-2 flex items-center justify-center gap-1.5 relative z-10">
+                            <i class="fa-solid fa-star text-amber-500"></i> 今日のお勉強おみくじ
+                        </h3>
+                        <div id="omikuji-result" class="text-xs text-slate-700 font-bold mb-3 min-h-[40px] flex items-center justify-center relative z-10">
+                            今日の運勢とアドバイスは？
+                        </div>
+                        <button id="omikuji-btn" onclick="drawOmikuji()" class="bg-[#ffd43b] hover:bg-[#fcc419] text-slate-900 font-extrabold text-xs px-4 py-2 rounded-full w-full relative z-10 shadow-sm cursor-pointer transition-colors">
+                            おみくじを引く！
+                        </button>
+                    </div>
+
+                    <!-- ⏱️ ミニ集中タイマー -->
+                    <div class="bg-white border-2 border-[#6b4c35] rounded-2xl p-4 shadow-sm text-center">
+                        <h3 class="text-sm font-extrabold text-slate-800 mb-2 flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-stopwatch text-rose-500"></i> ミニ集中タイマー
+                        </h3>
+                        <div id="timer-display" class="text-3xl font-black text-slate-700 font-round mb-2 tracking-widest tabular-nums">00:00</div>
+                        <!-- カスタム時間入力 -->
+                        <div class="flex items-center justify-center gap-1.5 mb-3 mt-1">
+                            <input type="number" id="custom-timer-min" min="1" max="999" placeholder="分" class="w-16 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold text-center focus:border-emerald-600 focus:outline-none">
+                            <button onclick="setCustomTimer()" class="text-[10px] font-extrabold px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer">設定</button>
+                        </div>
+                        <div class="flex justify-center gap-2">
+                            <button id="timer-toggle-btn" onclick="toggleTimer()" class="bg-[#0e8a6b] hover:bg-[#0a6e55] text-white text-xs font-bold px-4 py-1.5 rounded-full flex-1 transition-colors cursor-pointer">スタート</button>
+                            <button onclick="resetTimer()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer"><i class="fa-solid fa-rotate-right"></i></button>
+                        </div>
+                    </div>
+
                     <!-- ミニ黒板カード -->
                     <div class="mini-chalkboard rounded-2xl p-4 text-white">
                         <div class="flex items-center gap-1.5 text-[#ffd43b] font-extrabold text-xs sm:text-sm mb-2">
@@ -395,14 +426,29 @@
                         </select>
                     </div>
 
-                    <div class="pt-4">
-                        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                            <input type="checkbox" id="post-urgent" class="w-4 h-4 rounded text-rose-500 focus:ring-rose-500">
-                            <span class="text-xs font-extrabold text-rose-600 flex items-center gap-1">
-                                <i class="fa-solid fa-bolt"></i> お急ぎマークをつける
-                            </span>
-                        </label>
+                    <div class="pt-1 sm:pt-0">
+                        <label for="post-icon" class="block text-xs font-extrabold text-slate-700 mb-1">ぷちアイコン（任意）</label>
+                        <select id="post-icon" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none bg-white cursor-pointer">
+                            <option value="">なし</option>
+                            <option value="🐶">🐶 イヌ</option>
+                            <option value="🐱">🐱 ネコ</option>
+                            <option value="🐻">🐻 クマ</option>
+                            <option value="🐧">🐧 ペンギン</option>
+                            <option value="🍎">🍎 りんご</option>
+                            <option value="⚽️">⚽️ サッカー</option>
+                            <option value="📚">📚 ほん</option>
+                            <option value="🎵">🎵 おんぷ</option>
+                        </select>
                     </div>
+                </div>
+
+                <div class="pt-1 pb-2">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="post-urgent" class="w-4 h-4 rounded text-rose-500 focus:ring-rose-500">
+                        <span class="text-xs font-extrabold text-rose-600 flex items-center gap-1">
+                            <i class="fa-solid fa-bolt"></i> お急ぎマークをつける
+                        </span>
+                    </label>
                 </div>
 
                 <div>
@@ -597,13 +643,26 @@
                 <form onsubmit="handleAddAnswer(event)" class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <label for="answer-input" class="text-xs font-extrabold text-slate-700">優しいアドバイスを送る</label>
-                        <select id="answer-author" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 focus:outline-none">
-                            <option value="中学1年生">中学1年生より</option>
-                            <option value="中学2年生">中学2年生より</option>
-                            <option value="中学3年生">中学3年生より</option>
-                            <option value="先輩">先輩より</option>
-                            <option value="先生">先生より</option>
-                        </select>
+                        <div class="flex items-center gap-1.5">
+                            <select id="answer-icon" title="ぷちアイコン（任意）" class="rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer">
+                                <option value="">無</option>
+                                <option value="🐶">🐶</option>
+                                <option value="🐱">🐱</option>
+                                <option value="🐻">🐻</option>
+                                <option value="🐧">🐧</option>
+                                <option value="🍎">🍎</option>
+                                <option value="⚽️">⚽️</option>
+                                <option value="📚">📚</option>
+                                <option value="🎵">🎵</option>
+                            </select>
+                            <select id="answer-author" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer">
+                                <option value="中学1年生">中学1年生より</option>
+                                <option value="中学2年生">中学2年生より</option>
+                                <option value="中学3年生">中学3年生より</option>
+                                <option value="先輩">先輩より</option>
+                                <option value="先生">先生より</option>
+                            </select>
+                        </div>
                     </div>
                     <textarea
                         id="answer-input"
@@ -709,6 +768,7 @@
         const REPORTS_KEY = 'herutoda_reports_v1';
         const POLL_VOTES_KEY = 'herutoda_poll_votes_v1';
         const SEEN_COUNTS_KEY = 'herutoda_seen_counts_v1';
+        const OMIKUJI_KEY = 'herutoda_omikuji_v1';
 
         let posts = [];
         let activePostId = null;
@@ -750,6 +810,22 @@
         const reportedPostIds = new Set();
         let myPollVotes = {}; // { [postId]: optionIndex }
         let seenAnswerCounts = {}; // { [postId]: count }
+
+        // ⏱️ ミニタイマー用
+        let timerInterval = null;
+        let timerTimeLeft = 0;
+        let timerIsRunning = false;
+        let timerMode = 0;
+
+        // 🥠 おみくじ用
+        const OMIKUJI_RESULTS = [
+            "【大吉】絶好調！今日は暗記がスイスイ進む予感！",
+            "【大吉】集中力MAX！難しい問題も今日は解けちゃうかも！",
+            "【中吉】コツコツ進めれば完璧！ケアレスミスにだけ注意してね！",
+            "【中吉】まずは得意な教科から始めるとリズムに乗れるよ！",
+            "【小吉】無理せず自分のペースで！5分だけ机に向かってみよう。",
+            "【吉】復習にピッタリの日！昨日間違えた問題を見直してみて！"
+        ];
 
         function safeGetStorage(key) {
             try {
@@ -954,6 +1030,120 @@
 
         function saveSeenCounts() {
             safeSetStorage(SEEN_COUNTS_KEY, JSON.stringify(seenAnswerCounts));
+        }
+
+        // ============================================================
+        // ⏱️ ミニ集中タイマー（ポモドーロ）
+        // ============================================================
+        function setTimer(minutes) {
+            timerMode = minutes;
+            timerTimeLeft = minutes * 60;
+            timerIsRunning = false;
+            clearInterval(timerInterval);
+            updateTimerDisplay();
+            const btn = document.getElementById('timer-toggle-btn');
+            if(btn) {
+                btn.textContent = 'スタート';
+                btn.className = 'bg-[#0e8a6b] hover:bg-[#0a6e55] text-white text-xs font-bold px-4 py-1.5 rounded-full flex-1 transition-colors cursor-pointer';
+            }
+        }
+
+        function setCustomTimer() {
+            const input = document.getElementById('custom-timer-min');
+            if (input) {
+                const minutes = parseInt(input.value, 10);
+                if (!isNaN(minutes) && minutes > 0 && minutes <= 999) {
+                    setTimer(minutes);
+                    input.value = ''; // 入力欄をクリア
+                } else {
+                    showToast('1から999までの数字を入れてね！');
+                }
+            }
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timerTimeLeft / 60).toString().padStart(2, '0');
+            const s = (timerTimeLeft % 60).toString().padStart(2, '0');
+            const disp = document.getElementById('timer-display');
+            if(disp) disp.textContent = `${m}:${s}`;
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timer-toggle-btn');
+            if (!btn) return;
+            if (timerIsRunning) {
+                clearInterval(timerInterval);
+                timerIsRunning = false;
+                btn.textContent = '再開';
+                btn.className = 'bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-1.5 rounded-full flex-1 transition-colors cursor-pointer';
+            } else {
+                if (timerTimeLeft <= 0) {
+                    showToast('⏱️ まずは時間を設定してね！');
+                    return;
+                }
+                timerIsRunning = true;
+                btn.textContent = '一時停止';
+                btn.className = 'bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-1.5 rounded-full flex-1 transition-colors cursor-pointer';
+                timerInterval = setInterval(() => {
+                    if (timerTimeLeft > 0) {
+                        timerTimeLeft--;
+                        updateTimerDisplay();
+                    } else {
+                        clearInterval(timerInterval);
+                        timerIsRunning = false;
+                        showToast('⏱️ 設定した時間になりました！お疲れ様！');
+                        spawnReactionBurst('✨', { clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 });
+                        setTimer(timerMode);
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            setTimer(timerMode);
+        }
+
+        // ============================================================
+        // 🥠 今日のお勉強おみくじ
+        // ============================================================
+        function initOmikuji() {
+            const today = new Date().toLocaleDateString();
+            const saved = safeGetStorage(OMIKUJI_KEY);
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    if (data.date === today) {
+                        const resultEl = document.getElementById('omikuji-result');
+                        if (resultEl) resultEl.innerHTML = `<span class="text-amber-700 font-black">${escapeHtml(data.result)}</span>`;
+                        const btn = document.getElementById('omikuji-btn');
+                        if (btn) {
+                            btn.textContent = '明日の運勢もお楽しみに！';
+                            btn.disabled = true;
+                            btn.classList.replace('bg-[#ffd43b]', 'bg-slate-200');
+                            btn.classList.replace('text-slate-900', 'text-slate-500');
+                            btn.classList.remove('hover:bg-[#fcc419]', 'cursor-pointer');
+                        }
+                    }
+                } catch(e) {}
+            }
+        }
+
+        function drawOmikuji() {
+            const btn = document.getElementById('omikuji-btn');
+            if (btn && btn.disabled) return;
+            
+            const result = OMIKUJI_RESULTS[Math.floor(Math.random() * OMIKUJI_RESULTS.length)];
+            const today = new Date().toLocaleDateString();
+            safeSetStorage(OMIKUJI_KEY, JSON.stringify({ date: today, result }));
+            
+            const resultEl = document.getElementById('omikuji-result');
+            if (resultEl) resultEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-amber-500 text-lg"></i>`;
+            
+            setTimeout(() => {
+                initOmikuji();
+                const rect = resultEl.getBoundingClientRect();
+                spawnReactionBurst('✨', { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 }); 
+            }, 800);
         }
 
         // 🔔 自分の付箋への新しい返信をチェックして通知バッジを更新
@@ -1645,7 +1835,9 @@
             const title = document.getElementById('post-title').value.trim();
             const category = document.getElementById('post-category').value;
             const target = document.getElementById('post-target').value;
-            const grade = document.getElementById('post-grade').value;
+            const baseGrade = document.getElementById('post-grade').value;
+            const icon = document.getElementById('post-icon').value;
+            const grade = icon ? `${icon} ${baseGrade}` : baseGrade;
             const urgent = document.getElementById('post-urgent').checked;
             const content = document.getElementById('post-content').value.trim();
             const colorInput = document.querySelector('input[name="noteColor"]:checked');
@@ -2174,7 +2366,9 @@
             const post = posts.find(p => p.id === activePostId);
             if (!post) return;
 
-            const author = document.getElementById('answer-author').value;
+            const baseAuthor = document.getElementById('answer-author').value;
+            const icon = document.getElementById('answer-icon').value;
+            const author = icon ? `${icon} ${baseAuthor}` : baseAuthor;
             const input = document.getElementById('answer-input');
             const text = input.value.trim();
             const alertBox = document.getElementById('answer-guard-alert');
@@ -2490,6 +2684,7 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             loadLocalState();
+            initOmikuji();
             renderPosts();
             fetchPosts(false);
 
