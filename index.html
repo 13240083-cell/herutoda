@@ -131,6 +131,47 @@
             user-select: none;
             animation: floatUpEmoji 0.85s ease-out forwards;
         }
+        /* 🎊 解決時・レアおみくじ時の紙吹雪演出 */
+        @keyframes confettiFall {
+            0% {
+                opacity: 1;
+                transform: translate3d(0, -10px, 0) rotate(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translate3d(var(--confetti-dx, 40px), 105vh, 0) rotate(var(--confetti-rot, 720deg));
+            }
+        }
+        .confetti-piece {
+            position: fixed;
+            top: -12px;
+            pointer-events: none;
+            z-index: 9998;
+            border-radius: 2px;
+            animation: confettiFall var(--confetti-dur, 2.8s) cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+        /* 🌟 おみくじレア枠（超大吉・大大吉）特別キラキラフレーム */
+        @keyframes rareGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(245, 158, 11, 0.55), 0 0 24px rgba(251, 191, 36, 0.35); }
+            50% { box-shadow: 0 0 20px rgba(234, 88, 12, 0.75), 0 0 36px rgba(253, 224, 71, 0.65); }
+        }
+        .omikuji-rare {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef08a 45%, #fed7aa 100%) !important;
+            border: 3px solid #f59e0b !important;
+            animation: rareGlow 1.8s ease-in-out infinite;
+            color: #78350f !important;
+        }
+        .omikuji-rare h3,
+        .omikuji-rare #omikuji-result {
+            color: #78350f !important;
+        }
+        /* 🏷️ クイック検索タグ */
+        .quick-tag-btn.active {
+            background-color: #0e8a6b !important;
+            color: #ffffff !important;
+            border-color: #0e8a6b !important;
+            box-shadow: 0 2px 6px rgba(14, 138, 107, 0.3);
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -163,10 +204,12 @@
                 </p>
             </div>
 
-            <button onclick="openNewPostModal()" class="bg-[#ffd43b] hover:bg-[#fcc419] active:scale-95 text-[#1e293b] font-extrabold text-sm sm:text-base px-5 py-2.5 rounded-full shadow-md transition-all flex items-center gap-2 cursor-pointer">
-                <i class="fa-solid fa-plus text-sm"></i>
-                <span>付箋を貼る</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button onclick="openNewPostModal()" class="bg-[#ffd43b] hover:bg-[#fcc419] active:scale-95 text-[#1e293b] font-extrabold text-sm sm:text-base px-5 py-2.5 rounded-full shadow-md transition-all flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-plus text-sm"></i>
+                    <span>付箋を貼る</span>
+                </button>
+            </div>
         </div>
 
         <!-- 校内ルール帯（濃いグリーン＋黄色ライン） -->
@@ -256,12 +299,12 @@
                     </div>
 
                     <!-- 🥠 今日のお勉強おみくじ -->
-                    <div class="bg-white border-2 border-amber-300 rounded-2xl p-4 shadow-sm text-center relative overflow-hidden">
+                    <div id="omikuji-card" class="bg-white border-2 border-amber-300 rounded-2xl p-4 shadow-sm text-center relative overflow-hidden transition-all">
                         <div class="absolute -right-3 -top-3 text-4xl opacity-10 select-none">🥠</div>
                         <h3 class="text-sm font-extrabold text-amber-800 mb-2 flex items-center justify-center gap-1.5 relative z-10">
                             <i class="fa-solid fa-star text-amber-500"></i> 今日のお勉強おみくじ
                         </h3>
-                        <div id="omikuji-result" class="text-xs text-slate-700 font-bold mb-3 min-h-[40px] flex items-center justify-center relative z-10">
+                        <div id="omikuji-result" class="text-xs text-slate-700 font-bold mb-3 min-h-[40px] flex flex-col items-center justify-center gap-1 relative z-10">
                             今日の運勢とアドバイスは？
                         </div>
                         <button id="omikuji-btn" onclick="drawOmikuji()" class="bg-[#ffd43b] hover:bg-[#fcc419] text-slate-900 font-extrabold text-xs px-4 py-2 rounded-full w-full relative z-10 shadow-sm cursor-pointer transition-colors">
@@ -271,30 +314,85 @@
 
                     <!-- ⏱️ ミニ集中タイマー -->
                     <div class="bg-white border-2 border-[#6b4c35] rounded-2xl p-4 shadow-sm text-center">
-                        <h3 class="text-sm font-extrabold text-slate-800 mb-2 flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-stopwatch text-rose-500"></i> ミニ集中タイマー
-                        </h3>
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5 mx-auto">
+                                <i class="fa-solid fa-stopwatch text-rose-500"></i> ミニ集中タイマー
+                            </h3>
+                            <button type="button" id="timer-sound-btn" onclick="toggleTimerSound()" title="終了チャイム音ON/OFF" class="text-xs text-emerald-600 hover:bg-emerald-50 px-1.5 py-0.5 rounded-full transition-colors cursor-pointer">
+                                <i class="fa-solid fa-bell"></i>
+                            </button>
+                        </div>
                         <div id="timer-display" class="text-3xl font-black text-slate-700 font-round mb-2 tracking-widest tabular-nums">00:00</div>
                         <!-- カスタム時間入力 -->
                         <div class="flex items-center justify-center gap-1.5 mb-3 mt-1">
                             <input type="number" id="custom-timer-min" min="1" max="999" placeholder="分" class="w-16 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold text-center focus:border-emerald-600 focus:outline-none">
-                            <button onclick="setCustomTimer()" class="text-[10px] font-extrabold px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer">設定</button>
+                            <button onclick="setCustomTimer()" class="timer-sub-btn text-[10px] font-extrabold px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer">設定</button>
                         </div>
                         <div class="flex justify-center gap-2">
                             <button id="timer-toggle-btn" onclick="toggleTimer()" class="bg-[#0e8a6b] hover:bg-[#0a6e55] text-white text-xs font-bold px-4 py-1.5 rounded-full flex-1 transition-colors cursor-pointer">スタート</button>
-                            <button onclick="resetTimer()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer"><i class="fa-solid fa-rotate-right"></i></button>
+                            <button onclick="resetTimer()" class="timer-sub-btn bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer"><i class="fa-solid fa-rotate-right"></i></button>
                         </div>
                     </div>
 
-                    <!-- ミニ黒板カード -->
-                    <div class="mini-chalkboard rounded-2xl p-4 text-white">
-                        <div class="flex items-center gap-1.5 text-[#ffd43b] font-extrabold text-xs sm:text-sm mb-2">
-                            <i class="fa-solid fa-chalkboard-user"></i>
-                            <span>きょうの掲示板メモ</span>
+                    <!-- ⏳ 自分だけの目標カウントダウン -->
+                    <div class="bg-white border-2 border-sky-300 rounded-2xl p-4 shadow-sm text-center">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <h3 class="text-sm font-extrabold text-sky-800 flex items-center gap-1.5">
+                                <i class="fa-solid fa-hourglass-half text-sky-500"></i> 目標カウントダウン
+                            </h3>
+                            <button type="button" onclick="toggleCountdownForm()" title="目標を登録・変更" class="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer">設定</button>
                         </div>
-                        <p class="text-xs leading-relaxed text-emerald-50">
-                            「わかる！」や「応援」ボタンだけでも、悩んでいる仲間の大きな励みになります。気軽にリアクションしてみよう！
-                        </p>
+                        <div id="countdown-display" class="py-1 text-xs text-slate-500 font-bold">
+                            テストや行事の日を登録しよう！
+                        </div>
+                        <div id="countdown-form" class="hidden mt-2.5 pt-2.5 border-t border-slate-200 space-y-2 text-left">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">目標名（例：期末テスト）</label>
+                                <input type="text" id="countdown-title-input" maxlength="30" placeholder="例：学年末テスト" class="w-full rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold focus:border-sky-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">日付</label>
+                                <input type="date" id="countdown-date-input" class="w-full rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold focus:border-sky-500 focus:outline-none">
+                            </div>
+                            <div class="flex gap-1.5 pt-0.5">
+                                <button type="button" onclick="saveCountdown()" class="flex-1 bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-extrabold py-1 rounded-full cursor-pointer">保存</button>
+                                <button type="button" onclick="clearCountdown()" class="timer-sub-btn bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold px-2.5 py-1 rounded-full cursor-pointer">消す</button>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-slate-400 mt-1.5">※この端末だけに保存されます</p>
+                    </div>
+
+                    <!-- ミニ黒板カード（連続アクセス記録＆今日の自分メモ） -->
+                    <div class="mini-chalkboard rounded-2xl p-4 text-white space-y-3">
+                        <div>
+                            <div class="flex items-center justify-between gap-1 mb-2 flex-wrap">
+                                <div class="flex items-center gap-1.5 text-[#ffd43b] font-extrabold text-xs sm:text-sm">
+                                    <i class="fa-solid fa-chalkboard-user"></i>
+                                    <span>きょうの掲示板メモ</span>
+                                </div>
+                                <span id="streak-badge" class="bg-amber-400/20 border border-amber-300/50 text-[#ffd43b] text-[10px] font-extrabold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                                    🔥 <span id="streak-count">1</span>日連続
+                                </span>
+                            </div>
+                            <p class="text-xs leading-relaxed text-emerald-50">
+                                「わかる！」や「応援」ボタンだけでも、悩んでいる仲間の大きな励みになります。気軽にリアクションしてみよう！
+                            </p>
+                        </div>
+
+                        <!-- ✅ 今日の自分メモ（ミニTODOチェックリスト） -->
+                        <div class="pt-2.5 border-t border-white/15">
+                            <div class="text-[11px] font-extrabold text-emerald-200 mb-1.5 flex items-center gap-1">
+                                <i class="fa-solid fa-list-check text-[#ffd43b]"></i>
+                                <span>今日の自分メモ（TODO）</span>
+                            </div>
+                            <form onsubmit="addTodoItem(event)" class="flex gap-1 mb-2">
+                                <input type="text" id="todo-input" maxlength="40" placeholder="例：英単語20個" class="flex-1 min-w-0 rounded-lg bg-white/15 border border-white/25 px-2 py-1 text-[11px] text-white placeholder-white/55 focus:outline-none focus:border-[#ffd43b]">
+                                <button type="submit" class="bg-[#ffd43b] hover:bg-[#fcc419] text-slate-900 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0 cursor-pointer">＋</button>
+                            </form>
+                            <ul id="todo-list" class="space-y-1 max-h-36 overflow-y-auto text-[11px]">
+                                <!-- JSでTODOを描画 -->
+                            </ul>
+                        </div>
                     </div>
                 </aside>
 
@@ -313,6 +411,11 @@
                         <button id="clear-search-btn" onclick="clearSearch()" class="hidden text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer">
                             <i class="fa-solid fa-circle-xmark"></i>
                         </button>
+                    </div>
+
+                    <!-- 🏷️ ワンタップ・クイック検索タグ -->
+                    <div id="quick-tags-bar" class="flex flex-wrap items-center gap-1.5 -mt-2">
+                        <!-- JSでタグを描画 -->
                     </div>
 
                     <!-- 付箋カード一覧エリア -->
@@ -339,10 +442,16 @@
             </div>
 
             <form id="new-post-form" onsubmit="handleCreatePost(event)" class="p-5 space-y-4">
+                <!-- ✍️ 下書き自動復元のお知らせ -->
+                <div id="post-draft-notice" class="hidden bg-amber-50 border border-amber-300 text-amber-800 rounded-xl px-3 py-2 text-[11px] font-bold flex items-center justify-between gap-2">
+                    <span>📝 書きかけの下書きを自動復元しました</span>
+                    <button type="button" onclick="clearPostDraft(true)" class="text-amber-700 underline hover:text-rose-600 shrink-0 cursor-pointer">下書きを消す</button>
+                </div>
+
                 <!-- 付箋のデザイン選択（8種類） -->
                 <div>
                     <label class="block text-xs font-extrabold text-slate-700 mb-2">付箋のデザインをえらぶ</label>
-                    <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="flex flex-wrap items-center gap-2.5" onchange="savePostDraft()">
                         <label class="cursor-pointer">
                             <input type="radio" name="noteColor" value="yellow" checked class="peer sr-only">
                             <span title="レモン" class="block w-8 h-8 rounded-full bg-[#fff176] border-2 border-slate-300 peer-checked:ring-2 peer-checked:ring-emerald-600 peer-checked:scale-110 transition-all shadow-sm"></span>
@@ -379,14 +488,18 @@
                 </div>
 
                 <div>
-                    <label for="post-title" class="block text-xs font-extrabold text-slate-700 mb-1">
-                        タイトル（ひとことで言うと？） <span class="text-rose-500">*</span>
-                    </label>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="post-title" class="block text-xs font-extrabold text-slate-700">
+                            タイトル（ひとことで言うと？） <span class="text-rose-500">*</span>
+                        </label>
+                        <span id="post-title-count" class="text-[10px] font-bold text-slate-400 tabular-nums">0 / 100</span>
+                    </div>
                     <input
                         type="text"
                         id="post-title"
                         required
-                        maxlength="50"
+                        maxlength="100"
+                        oninput="updateCharCount('post-title', 'post-title-count', 100); savePostDraft();"
                         placeholder="例：英語の単語覚え方と定期テスト対策を教えてください！"
                         class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:border-emerald-600 focus:outline-none"
                     >
@@ -395,7 +508,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label for="post-category" class="block text-xs font-extrabold text-slate-700 mb-1">カテゴリー</label>
-                        <select id="post-category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
+                        <select id="post-category" onchange="savePostDraft()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
                             <option value="授業・定期テスト">授業・定期テスト</option>
                             <option value="部活・学校生活">部活・学校生活</option>
                             <option value="高校受験・進路">高校受験・進路</option>
@@ -406,7 +519,7 @@
 
                     <div>
                         <label for="post-target" class="block text-xs font-extrabold text-slate-700 mb-1">誰に聞きたい？</label>
-                        <select id="post-target" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
+                        <select id="post-target" onchange="savePostDraft()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
                             <option value="誰でも">誰でもOK</option>
                             <option value="先輩へ">先輩へ</option>
                             <option value="先生へ">先生へ</option>
@@ -418,7 +531,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                     <div>
                         <label for="post-grade" class="block text-xs font-extrabold text-slate-700 mb-1">あなたの学年（匿名）</label>
-                        <select id="post-grade" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
+                        <select id="post-grade" onchange="savePostDraft()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none">
                             <option value="中学1年生">中学1年生</option>
                             <option value="中学2年生">中学2年生</option>
                             <option value="中学3年生">中学3年生</option>
@@ -428,7 +541,7 @@
 
                     <div class="pt-1 sm:pt-0">
                         <label for="post-icon" class="block text-xs font-extrabold text-slate-700 mb-1">ぷちアイコン（任意）</label>
-                        <select id="post-icon" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none bg-white cursor-pointer">
+                        <select id="post-icon" onchange="savePostDraft()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none bg-white cursor-pointer">
                             <option value="">なし</option>
                             <option value="🐶">🐶 イヌ</option>
                             <option value="🐱">🐱 ネコ</option>
@@ -444,7 +557,7 @@
 
                 <div class="pt-1 pb-2">
                     <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                        <input type="checkbox" id="post-urgent" class="w-4 h-4 rounded text-rose-500 focus:ring-rose-500">
+                        <input type="checkbox" id="post-urgent" onchange="savePostDraft()" class="w-4 h-4 rounded text-rose-500 focus:ring-rose-500">
                         <span class="text-xs font-extrabold text-rose-600 flex items-center gap-1">
                             <i class="fa-solid fa-bolt"></i> お急ぎマークをつける
                         </span>
@@ -452,14 +565,18 @@
                 </div>
 
                 <div>
-                    <label for="post-content" class="block text-xs font-extrabold text-slate-700 mb-1">
-                        相談・質問の内容 <span class="text-rose-500">*</span>
-                    </label>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="post-content" class="block text-xs font-extrabold text-slate-700">
+                            相談・質問の内容 <span class="text-rose-500">*</span>
+                        </label>
+                        <span id="post-content-count" class="text-[10px] font-bold text-slate-400 tabular-nums">0 / 1000</span>
+                    </div>
                     <textarea
                         id="post-content"
                         rows="4"
                         required
-                        maxlength="400"
+                        maxlength="1000"
+                        oninput="updateCharCount('post-content', 'post-content-count', 1000); savePostDraft();"
                         placeholder="困っていることや聞きたいことを詳しく書いてみよう！（個人情報は書かないでね）"
                         class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:border-emerald-600 focus:outline-none"
                     ></textarea>
@@ -468,16 +585,16 @@
                 <!-- 📊 ミニ投票（アンケート）オプション -->
                 <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3.5 space-y-2.5">
                     <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                        <input type="checkbox" id="post-poll-toggle" onchange="togglePollInputs()" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
+                        <input type="checkbox" id="post-poll-toggle" onchange="togglePollInputs(); savePostDraft();" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
                         <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
                             <i class="fa-solid fa-square-poll-vertical text-amber-600"></i>
-                            <span>ミニ投票（アンケート）をつける（任意）</span>
+                            <span>ミニ投票（アンケート）をつける（任意・各最大50文字）</span>
                         </span>
                     </label>
                     <div id="post-poll-fields" class="hidden space-y-2 pt-1">
-                        <input type="text" id="poll-opt-1" maxlength="30" placeholder="選択肢 1（例：夜に集中してやる派）" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium focus:border-emerald-600 focus:outline-none">
-                        <input type="text" id="poll-opt-2" maxlength="30" placeholder="選択肢 2（例：朝早く起きてやる派）" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium focus:border-emerald-600 focus:outline-none">
-                        <input type="text" id="poll-opt-3" maxlength="30" placeholder="選択肢 3（任意・例：すきま時間派）" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium focus:border-emerald-600 focus:outline-none">
+                        <input type="text" id="poll-opt-1" maxlength="50" oninput="savePostDraft()" placeholder="選択肢 1（例：夜に集中してやる派）" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium focus:border-emerald-600 focus:outline-none">
+                        <input type="text" id="poll-opt-2" maxlength="50" oninput="savePostDraft()" placeholder="選択肢 2（例：朝早く起きてやる派）" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium focus:border-emerald-600 focus:outline-none">
+                        <input type="text" id="poll-opt-3" maxlength="50" oninput="savePostDraft()" placeholder="選択肢 3（任意・例：すきま時間派）" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium focus:border-emerald-600 focus:outline-none">
                     </div>
                 </div>
 
@@ -608,12 +725,18 @@
                         <button type="button" onclick="closeEditPostBox()" class="text-xs font-bold text-slate-500 hover:text-slate-700 cursor-pointer">閉じる</button>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1">タイトル</label>
-                        <input type="text" id="edit-post-title" maxlength="50" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold focus:border-sky-600 focus:outline-none">
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-[11px] font-bold text-slate-600">タイトル</label>
+                            <span id="edit-title-count" class="text-[10px] font-bold text-slate-400 tabular-nums">0 / 100</span>
+                        </div>
+                        <input type="text" id="edit-post-title" maxlength="100" oninput="updateCharCount('edit-post-title', 'edit-title-count', 100)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold focus:border-sky-600 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1">相談・質問の内容</label>
-                        <textarea id="edit-post-content" rows="4" maxlength="400" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:border-sky-600 focus:outline-none"></textarea>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-[11px] font-bold text-slate-600">相談・質問の内容</label>
+                            <span id="edit-content-count" class="text-[10px] font-bold text-slate-400 tabular-nums">0 / 1000</span>
+                        </div>
+                        <textarea id="edit-post-content" rows="4" maxlength="1000" oninput="updateCharCount('edit-post-content', 'edit-content-count', 1000)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:border-sky-600 focus:outline-none"></textarea>
                     </div>
                     <div id="edit-guard-alert" class="hidden bg-rose-50 border border-rose-300 text-rose-700 rounded-xl p-2.5 text-xs font-extrabold"></div>
                     <div class="flex justify-end gap-2">
@@ -668,10 +791,15 @@
                         id="answer-input"
                         rows="3"
                         required
-                        maxlength="300"
+                        maxlength="600"
+                        oninput="updateCharCount('answer-input', 'answer-input-count', 600); saveAnswerDraft();"
                         placeholder="自分の経験やおすすめの勉強法、励ましの言葉を書いてみよう！"
                         class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium focus:border-emerald-600 focus:outline-none"
                     ></textarea>
+                    <div class="flex items-center justify-between -mt-1.5 px-1">
+                        <span id="answer-draft-notice" class="hidden text-[10px] font-bold text-amber-600">📝 下書きを復元しました</span>
+                        <span id="answer-input-count" class="text-[10px] font-bold text-slate-400 tabular-nums ml-auto">0 / 600</span>
+                    </div>
 
                     <!-- 返信時NGワード・個人情報警告メッセージ -->
                     <div id="answer-guard-alert" class="hidden bg-rose-50 border-2 border-rose-300 text-rose-700 rounded-2xl p-3 text-xs font-extrabold flex items-start gap-2">
@@ -769,6 +897,16 @@
         const POLL_VOTES_KEY = 'herutoda_poll_votes_v1';
         const SEEN_COUNTS_KEY = 'herutoda_seen_counts_v1';
         const OMIKUJI_KEY = 'herutoda_omikuji_v1';
+        const POST_DRAFT_KEY = 'herutoda_post_draft_v1';
+        const ANSWER_DRAFTS_KEY = 'herutoda_answer_drafts_v1';
+        const COUNTDOWN_KEY = 'herutoda_countdown_v1';
+        const TIMER_SOUND_KEY = 'herutoda_timer_sound_v1';
+        const ANSWER_LIKES_KEY = 'herutoda_answer_likes_v1';
+        const STREAK_KEY = 'herutoda_streak_v1';
+        const TODO_KEY = 'herutoda_todos_v1';
+
+        const ORIGINAL_TITLE = document.title;
+        const QUICK_TAGS = ['定期テスト', '英語', '数学', '理科', '社会', '国語', '部活', '高校受験', '人間関係', '勉強法'];
 
         let posts = [];
         let activePostId = null;
@@ -808,14 +946,18 @@
         const myAnswerIds = new Set();
         const bookmarkedPostIds = new Set();
         const reportedPostIds = new Set();
+        const myAnswerLikes = new Set();
         let myPollVotes = {}; // { [postId]: optionIndex }
         let seenAnswerCounts = {}; // { [postId]: count }
+        let answerDrafts = {}; // { [postId]: text }
+        let todoItems = [];
 
         // ⏱️ ミニタイマー用
         let timerInterval = null;
         let timerTimeLeft = 0;
         let timerIsRunning = false;
         let timerMode = 0;
+        let timerSoundEnabled = true;
 
         // 🥠 おみくじ用
         const OMIKUJI_RESULTS = [
@@ -946,6 +1088,35 @@
                     const parsedSeen = JSON.parse(rawSeenCounts);
                     if (parsedSeen && typeof parsedSeen === 'object') {
                         seenAnswerCounts = parsedSeen;
+                    }
+                }
+
+                const rawAnswerLikes = safeGetStorage(ANSWER_LIKES_KEY);
+                if (rawAnswerLikes) {
+                    const parsedLikes = JSON.parse(rawAnswerLikes);
+                    if (Array.isArray(parsedLikes)) {
+                        parsedLikes.forEach(id => myAnswerLikes.add(id));
+                    }
+                }
+
+                const rawAnswerDrafts = safeGetStorage(ANSWER_DRAFTS_KEY);
+                if (rawAnswerDrafts) {
+                    const parsedDrafts = JSON.parse(rawAnswerDrafts);
+                    if (parsedDrafts && typeof parsedDrafts === 'object') {
+                        answerDrafts = parsedDrafts;
+                    }
+                }
+
+                const rawSound = safeGetStorage(TIMER_SOUND_KEY);
+                if (rawSound !== null) {
+                    timerSoundEnabled = rawSound !== 'off';
+                }
+
+                const rawTodos = safeGetStorage(TODO_KEY);
+                if (rawTodos) {
+                    const parsedTodos = JSON.parse(rawTodos);
+                    if (Array.isArray(parsedTodos)) {
+                        todoItems = parsedTodos;
                     }
                 }
 
@@ -1110,6 +1281,64 @@
             const s = (timerTimeLeft % 60).toString().padStart(2, '0');
             const disp = document.getElementById('timer-display');
             if(disp) disp.textContent = `${m}:${s}`;
+            // ⏱️ 動作中はブラウザのタブ名に残り時間を表示
+            if (timerIsRunning) {
+                document.title = `⏱ ${m}:${s} | ヘルトダ`;
+            } else {
+                document.title = ORIGINAL_TITLE;
+            }
+        }
+
+        function updateTimerSoundBtn() {
+            const btn = document.getElementById('timer-sound-btn');
+            if (!btn) return;
+            if (timerSoundEnabled) {
+                btn.innerHTML = '<i class="fa-solid fa-bell"></i>';
+                btn.className = 'text-xs text-emerald-600 hover:bg-emerald-50 px-1.5 py-0.5 rounded-full transition-colors cursor-pointer';
+                btn.title = '終了チャイム音：ON（クリックでOFF）';
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-bell-slash"></i>';
+                btn.className = 'text-xs text-slate-400 hover:bg-slate-100 px-1.5 py-0.5 rounded-full transition-colors cursor-pointer';
+                btn.title = '終了チャイム音：OFF（クリックでON）';
+            }
+        }
+
+        function playTimerChime() {
+            if (!timerSoundEnabled) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    const startAt = ctx.currentTime + idx * 0.16;
+                    gain.gain.setValueAtTime(0.001, startAt);
+                    gain.gain.exponentialRampToValueAtTime(0.14, startAt + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.45);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(startAt);
+                    osc.stop(startAt + 0.48);
+                });
+            } catch (e) {
+                // 音声再生不可環境では無視
+            }
+        }
+
+        function toggleTimerSound() {
+            timerSoundEnabled = !timerSoundEnabled;
+            safeSetStorage(TIMER_SOUND_KEY, timerSoundEnabled ? 'on' : 'off');
+            updateTimerSoundBtn();
+            if (timerSoundEnabled) {
+                playTimerChime();
+                showToast('🔔 タイマー終了チャイムをONにしました');
+            } else {
+                showToast('🔕 タイマー終了チャイムをOFFにしました');
+            }
         }
 
         function toggleTimer() {
@@ -1118,6 +1347,7 @@
             if (timerIsRunning) {
                 clearInterval(timerInterval);
                 timerIsRunning = false;
+                updateTimerDisplay();
                 btn.textContent = '再開';
                 btn.className = 'bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-1.5 rounded-full flex-1 transition-colors cursor-pointer';
             } else {
@@ -1126,6 +1356,7 @@
                     return;
                 }
                 timerIsRunning = true;
+                updateTimerDisplay();
                 btn.textContent = '一時停止';
                 btn.className = 'bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-1.5 rounded-full flex-1 transition-colors cursor-pointer';
                 timerInterval = setInterval(() => {
@@ -1135,6 +1366,7 @@
                     } else {
                         clearInterval(timerInterval);
                         timerIsRunning = false;
+                        playTimerChime();
                         showToast('⏱️ 設定した時間になりました！お疲れ様！');
                         spawnReactionBurst('✨', { clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 });
                         setTimer(timerMode);
@@ -1148,17 +1380,30 @@
         }
 
         // ============================================================
-        // 🥠 今日のお勉強おみくじ
+        // 🥠 今日のお勉強おみくじ（レア確定演出つき）
         // ============================================================
-        function initOmikuji() {
+        function isRareOmikuji(text) {
+            return String(text || '').includes('【超大吉】') || String(text || '').includes('【大大吉】');
+        }
+
+        function initOmikuji(isFresh = false) {
             const today = new Date().toLocaleDateString();
             const saved = safeGetStorage(OMIKUJI_KEY);
             if (saved) {
                 try {
                     const data = JSON.parse(saved);
                     if (data.date === today) {
+                        const rare = isRareOmikuji(data.result);
+                        const cardEl = document.getElementById('omikuji-card');
+                        if (cardEl) {
+                            cardEl.classList.toggle('omikuji-rare', rare);
+                        }
                         const resultEl = document.getElementById('omikuji-result');
-                        if (resultEl) resultEl.innerHTML = `<span class="text-amber-700 font-black">${escapeHtml(data.result)}</span>`;
+                        if (resultEl) {
+                            resultEl.innerHTML = rare
+                                ? `<span class="bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm">🌟 レア確定！</span><span class="font-black leading-relaxed">${escapeHtml(data.result)}</span>`
+                                : `<span class="text-amber-700 font-black leading-relaxed">${escapeHtml(data.result)}</span>`;
+                        }
                         const btn = document.getElementById('omikuji-btn');
                         if (btn) {
                             btn.textContent = '明日の運勢もお楽しみに！';
@@ -1166,6 +1411,10 @@
                             btn.classList.replace('bg-[#ffd43b]', 'bg-slate-200');
                             btn.classList.replace('text-slate-900', 'text-slate-500');
                             btn.classList.remove('hover:bg-[#fcc419]', 'cursor-pointer');
+                        }
+                        if (isFresh && rare) {
+                            launchConfetti(85);
+                            showToast('🎉 超レアおみくじ当選！！最高の一日になる予感！');
                         }
                     }
                 } catch(e) {}
@@ -1184,10 +1433,374 @@
             if (resultEl) resultEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-amber-500 text-lg"></i>`;
             
             setTimeout(() => {
-                initOmikuji();
-                const rect = resultEl.getBoundingClientRect();
-                spawnReactionBurst('✨', { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 }); 
+                initOmikuji(true);
+                if (resultEl) {
+                    const rect = resultEl.getBoundingClientRect();
+                    spawnReactionBurst(isRareOmikuji(result) ? '🌟' : '✨', { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 });
+                }
             }, 800);
+        }
+
+        // ============================================================
+        // 🎊 紙吹雪演出（解決時・レアおみくじ当選時）
+        // ============================================================
+        function launchConfetti(count = 70) {
+            const colors = ['#ffd43b', '#ff6b6b', '#51cf66', '#339af0', '#cc5de8', '#ff922b', '#20c997'];
+            for (let i = 0; i < count; i++) {
+                const piece = document.createElement('span');
+                piece.className = 'confetti-piece';
+                const w = 6 + Math.random() * 6;
+                const h = 8 + Math.random() * 7;
+                piece.style.width = `${w}px`;
+                piece.style.height = `${h}px`;
+                piece.style.left = `${Math.random() * 100}vw`;
+                piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                piece.style.setProperty('--confetti-dx', `${(Math.random() - 0.5) * 180}px`);
+                piece.style.setProperty('--confetti-rot', `${360 + Math.random() * 720}deg`);
+                piece.style.setProperty('--confetti-dur', `${2.1 + Math.random() * 1.6}s`);
+                piece.style.animationDelay = `${Math.random() * 0.35}s`;
+                document.body.appendChild(piece);
+                setTimeout(() => piece.remove(), 4200);
+            }
+        }
+
+        // ============================================================
+        // 🏷️ ワンタップ・クイック検索タグ
+        // ============================================================
+        function renderQuickTags() {
+            const bar = document.getElementById('quick-tags-bar');
+            const input = document.getElementById('search-input');
+            if (!bar) return;
+            const current = input ? input.value.trim() : '';
+            bar.innerHTML = QUICK_TAGS.map(tag => {
+                const isActive = current === tag;
+                return `
+                    <button
+                        type="button"
+                        onclick="toggleQuickTag('${escapeHtml(tag)}')"
+                        class="quick-tag-btn ${isActive ? 'active' : ''} bg-white/90 hover:bg-white text-slate-700 border border-slate-300/80 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm transition-all cursor-pointer"
+                    >#${escapeHtml(tag)}</button>
+                `;
+            }).join('');
+        }
+
+        function toggleQuickTag(tag) {
+            const input = document.getElementById('search-input');
+            if (!input) return;
+            input.value = (input.value.trim() === tag) ? '' : tag;
+            renderPosts();
+        }
+
+        // ============================================================
+        // ✍️ 文字数カウンター ＆ 下書き自動保存
+        // ============================================================
+        function updateCharCount(inputId, counterId, maxLen) {
+            const el = document.getElementById(inputId);
+            const counter = document.getElementById(counterId);
+            if (!el || !counter) return;
+            const len = el.value.length;
+            counter.textContent = `${len} / ${maxLen}`;
+            if (len >= maxLen) {
+                counter.className = 'text-[10px] font-extrabold text-rose-600 tabular-nums';
+            } else if (len >= Math.floor(maxLen * 0.85)) {
+                counter.className = 'text-[10px] font-bold text-amber-600 tabular-nums';
+            } else {
+                counter.className = 'text-[10px] font-bold text-slate-400 tabular-nums';
+            }
+        }
+
+        function savePostDraft() {
+            const colorInput = document.querySelector('input[name="noteColor"]:checked');
+            const draft = {
+                title: document.getElementById('post-title')?.value || '',
+                content: document.getElementById('post-content')?.value || '',
+                category: document.getElementById('post-category')?.value || '授業・定期テスト',
+                target: document.getElementById('post-target')?.value || '誰でも',
+                grade: document.getElementById('post-grade')?.value || '中学1年生',
+                icon: document.getElementById('post-icon')?.value || '',
+                urgent: Boolean(document.getElementById('post-urgent')?.checked),
+                color: colorInput ? colorInput.value : 'yellow',
+                pollEnabled: Boolean(document.getElementById('post-poll-toggle')?.checked),
+                poll1: document.getElementById('poll-opt-1')?.value || '',
+                poll2: document.getElementById('poll-opt-2')?.value || '',
+                poll3: document.getElementById('poll-opt-3')?.value || ''
+            };
+            const hasContent = draft.title.trim() || draft.content.trim() || draft.poll1.trim() || draft.poll2.trim() || draft.poll3.trim();
+            if (hasContent) {
+                safeSetStorage(POST_DRAFT_KEY, JSON.stringify(draft));
+            } else {
+                try { window.localStorage && window.localStorage.removeItem(POST_DRAFT_KEY); } catch (e) {}
+            }
+        }
+
+        function restorePostDraft() {
+            const notice = document.getElementById('post-draft-notice');
+            const raw = safeGetStorage(POST_DRAFT_KEY);
+            if (!raw) {
+                if (notice) notice.classList.add('hidden');
+                updateCharCount('post-title', 'post-title-count', 100);
+                updateCharCount('post-content', 'post-content-count', 1000);
+                return;
+            }
+            try {
+                const draft = JSON.parse(raw);
+                if (document.getElementById('post-title')) document.getElementById('post-title').value = draft.title || '';
+                if (document.getElementById('post-content')) document.getElementById('post-content').value = draft.content || '';
+                if (document.getElementById('post-category') && draft.category) document.getElementById('post-category').value = draft.category;
+                if (document.getElementById('post-target') && draft.target) document.getElementById('post-target').value = draft.target;
+                if (document.getElementById('post-grade') && draft.grade) document.getElementById('post-grade').value = draft.grade;
+                if (document.getElementById('post-icon')) document.getElementById('post-icon').value = draft.icon || '';
+                if (document.getElementById('post-urgent')) document.getElementById('post-urgent').checked = Boolean(draft.urgent);
+                if (draft.color) {
+                    const radio = document.querySelector(`input[name="noteColor"][value="${draft.color}"]`);
+                    if (radio) radio.checked = true;
+                }
+                const pollToggle = document.getElementById('post-poll-toggle');
+                const pollFields = document.getElementById('post-poll-fields');
+                if (pollToggle) pollToggle.checked = Boolean(draft.pollEnabled);
+                if (pollFields) pollFields.classList.toggle('hidden', !draft.pollEnabled);
+                if (document.getElementById('poll-opt-1')) document.getElementById('poll-opt-1').value = draft.poll1 || '';
+                if (document.getElementById('poll-opt-2')) document.getElementById('poll-opt-2').value = draft.poll2 || '';
+                if (document.getElementById('poll-opt-3')) document.getElementById('poll-opt-3').value = draft.poll3 || '';
+
+                if (notice) notice.classList.remove('hidden');
+            } catch (e) {
+                if (notice) notice.classList.add('hidden');
+            }
+            updateCharCount('post-title', 'post-title-count', 100);
+            updateCharCount('post-content', 'post-content-count', 1000);
+        }
+
+        function clearPostDraft(resetForm = false) {
+            try { window.localStorage && window.localStorage.removeItem(POST_DRAFT_KEY); } catch (e) {}
+            const notice = document.getElementById('post-draft-notice');
+            if (notice) notice.classList.add('hidden');
+            if (resetForm) {
+                const form = document.getElementById('new-post-form');
+                if (form) form.reset();
+                const pollFields = document.getElementById('post-poll-fields');
+                if (pollFields) pollFields.classList.add('hidden');
+                showToast('下書きを消去しました');
+            }
+            updateCharCount('post-title', 'post-title-count', 100);
+            updateCharCount('post-content', 'post-content-count', 1000);
+        }
+
+        function saveAnswerDraft() {
+            if (!activePostId) return;
+            const input = document.getElementById('answer-input');
+            if (!input) return;
+            const val = input.value;
+            if (val.trim()) {
+                answerDrafts[activePostId] = val;
+            } else {
+                delete answerDrafts[activePostId];
+            }
+            safeSetStorage(ANSWER_DRAFTS_KEY, JSON.stringify(answerDrafts));
+        }
+
+        function restoreAnswerDraft(postId) {
+            const input = document.getElementById('answer-input');
+            const notice = document.getElementById('answer-draft-notice');
+            if (!input) return;
+            const saved = answerDrafts[postId] || '';
+            input.value = saved;
+            if (notice) notice.classList.toggle('hidden', !saved);
+            updateCharCount('answer-input', 'answer-input-count', 600);
+        }
+
+        // ============================================================
+        // ⏳ 自分だけの目標カウントダウン
+        // ============================================================
+        function toggleCountdownForm() {
+            const form = document.getElementById('countdown-form');
+            if (!form) return;
+            form.classList.toggle('hidden');
+            if (!form.classList.contains('hidden')) {
+                try {
+                    const saved = safeGetStorage(COUNTDOWN_KEY);
+                    if (saved) {
+                        const data = JSON.parse(saved);
+                        document.getElementById('countdown-title-input').value = data.title || '';
+                        document.getElementById('countdown-date-input').value = data.date || '';
+                    }
+                } catch (e) {}
+            }
+        }
+
+        function renderCountdown() {
+            const disp = document.getElementById('countdown-display');
+            if (!disp) return;
+            const raw = safeGetStorage(COUNTDOWN_KEY);
+            if (!raw) {
+                disp.innerHTML = `<span class="text-xs text-slate-500 font-bold">テストや行事の日を登録しよう！</span>`;
+                return;
+            }
+            try {
+                const data = JSON.parse(raw);
+                if (!data.title || !data.date) {
+                    disp.innerHTML = `<span class="text-xs text-slate-500 font-bold">テストや行事の日を登録しよう！</span>`;
+                    return;
+                }
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const parts = data.date.split('-').map(Number);
+                const target = new Date(parts[0], parts[1] - 1, parts[2]);
+                const diffDays = Math.round((target - today) / 86400000);
+
+                if (diffDays > 0) {
+                    disp.innerHTML = `
+                        <div class="text-xs font-extrabold text-sky-700 truncate mb-0.5">${escapeHtml(data.title)}まで</div>
+                        <div class="text-2xl font-black text-rose-500 font-round tabular-nums">あと ${diffDays}<span class="text-sm font-extrabold text-slate-600 ml-0.5">日！</span></div>
+                    `;
+                } else if (diffDays === 0) {
+                    disp.innerHTML = `
+                        <div class="text-xs font-extrabold text-sky-700 truncate mb-0.5">${escapeHtml(data.title)}</div>
+                        <div class="text-lg font-black text-rose-500 font-round">今日が本番！🔥</div>
+                    `;
+                } else {
+                    disp.innerHTML = `
+                        <div class="text-xs font-extrabold text-sky-700 truncate mb-0.5">${escapeHtml(data.title)}</div>
+                        <div class="text-xs font-bold text-slate-500">終了から ${Math.abs(diffDays)}日経過</div>
+                    `;
+                }
+            } catch (e) {
+                disp.innerHTML = `<span class="text-xs text-slate-500 font-bold">テストや行事の日を登録しよう！</span>`;
+            }
+        }
+
+        function saveCountdown() {
+            const title = document.getElementById('countdown-title-input')?.value.trim();
+            const date = document.getElementById('countdown-date-input')?.value;
+            if (!title || !date) {
+                showToast('目標名と日付の両方を入力してね！');
+                return;
+            }
+            safeSetStorage(COUNTDOWN_KEY, JSON.stringify({ title, date }));
+            document.getElementById('countdown-form')?.classList.add('hidden');
+            renderCountdown();
+            showToast('⏳ 目標カウントダウンを保存しました！');
+        }
+
+        function clearCountdown() {
+            try { window.localStorage && window.localStorage.removeItem(COUNTDOWN_KEY); } catch (e) {}
+            document.getElementById('countdown-title-input').value = '';
+            document.getElementById('countdown-date-input').value = '';
+            document.getElementById('countdown-form')?.classList.add('hidden');
+            renderCountdown();
+            showToast('目標カウントダウンを消去しました');
+        }
+
+        // ============================================================
+        // 🔥 連続アクセス記録 ＆ ✅ 今日の自分メモ（ミニTODO）
+        // ============================================================
+        function getLocalDateKey(d = new Date()) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function initStreak() {
+            const todayKey = getLocalDateKey();
+            const yest = new Date();
+            yest.setDate(yest.getDate() - 1);
+            const yesterdayKey = getLocalDateKey(yest);
+
+            let streak = { lastDate: todayKey, count: 1 };
+            try {
+                const raw = safeGetStorage(STREAK_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed.lastDate === todayKey) {
+                        streak = { lastDate: todayKey, count: Math.max(1, Number(parsed.count) || 1) };
+                    } else if (parsed.lastDate === yesterdayKey) {
+                        streak = { lastDate: todayKey, count: (Number(parsed.count) || 1) + 1 };
+                    }
+                }
+            } catch (e) {}
+            safeSetStorage(STREAK_KEY, JSON.stringify(streak));
+            const countEl = document.getElementById('streak-count');
+            if (countEl) countEl.textContent = String(streak.count);
+        }
+
+        function saveTodos() {
+            safeSetStorage(TODO_KEY, JSON.stringify(todoItems));
+        }
+
+        function renderTodos() {
+            const list = document.getElementById('todo-list');
+            if (!list) return;
+            if (todoItems.length === 0) {
+                list.innerHTML = `<li class="text-white/50 text-[10px] py-1 text-center">まだメモはありません</li>`;
+                return;
+            }
+            list.innerHTML = todoItems.map(item => `
+                <li class="flex items-center justify-between gap-1.5 bg-white/10 rounded-lg px-2 py-1">
+                    <label class="flex items-center gap-1.5 min-w-0 flex-1 cursor-pointer">
+                        <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleTodoItem('${escapeHtml(item.id)}')" class="w-3.5 h-3.5 rounded accent-[#ffd43b] shrink-0">
+                        <span class="${item.done ? 'line-through text-white/50' : 'text-emerald-50'} truncate font-bold">${escapeHtml(item.text)}</span>
+                    </label>
+                    <button type="button" onclick="deleteTodoItem('${escapeHtml(item.id)}')" class="text-white/50 hover:text-rose-300 text-[10px] shrink-0 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                </li>
+            `).join('');
+        }
+
+        function addTodoItem(event) {
+            event.preventDefault();
+            const input = document.getElementById('todo-input');
+            if (!input) return;
+            const text = input.value.trim();
+            if (!text) return;
+            if (todoItems.length >= 15) {
+                showToast('自分メモは最大15個までです！');
+                return;
+            }
+            todoItems.push({ id: 'todo-' + Date.now(), text, done: false });
+            input.value = '';
+            saveTodos();
+            renderTodos();
+        }
+
+        function toggleTodoItem(id) {
+            const target = todoItems.find(t => t.id === id);
+            if (!target) return;
+            target.done = !target.done;
+            saveTodos();
+            renderTodos();
+            if (target.done) {
+                spawnReactionBurst('🎉', { clientX: window.innerWidth * 0.2, clientY: window.innerHeight * 0.7 });
+            }
+        }
+
+        function deleteTodoItem(id) {
+            todoItems = todoItems.filter(t => t.id !== id);
+            saveTodos();
+            renderTodos();
+        }
+
+        // 💖 返信コメントごとの「👍ありがとう」ボタン（全員共有）
+        async function toggleAnswerLike(ansId, evt) {
+            const post = posts.find(p => p.id === activePostId);
+            if (!post) return;
+            const ans = post.answers.find(a => a.id === ansId);
+            if (!ans) return;
+
+            const isAdding = !myAnswerLikes.has(ansId);
+            if (isAdding) {
+                myAnswerLikes.add(ansId);
+                ans.likes = (Number(ans.likes) || 0) + 1;
+                spawnReactionBurst('👍', evt);
+            } else {
+                myAnswerLikes.delete(ansId);
+                ans.likes = Math.max(0, (Number(ans.likes) || 0) - 1);
+            }
+
+            safeSetStorage(ANSWER_LIKES_KEY, JSON.stringify(Array.from(myAnswerLikes)));
+            saveLocalPosts();
+            renderDetailModal(post);
+
+            await updatePostInSupabase(post.id, { answers: buildAnswersPayload(post) });
         }
 
         // 🔔 自分の付箋への新しい返信をチェックして通知バッジを更新
@@ -1665,6 +2278,7 @@
             if (clearBtn) {
                 clearBtn.classList.toggle('hidden', keyword.length === 0);
             }
+            renderQuickTags();
 
             if (isInitialLoading && posts.length === 0) {
                 grid.innerHTML = `
@@ -1855,6 +2469,7 @@
             if (alertBox) alertBox.classList.add('hidden');
             if (pollToggle) pollToggle.checked = false;
             if (pollFields) pollFields.classList.add('hidden');
+            restorePostDraft();
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             document.getElementById('post-title').focus();
@@ -1965,7 +2580,10 @@
             saveMyPostIds();
             saveSeenCounts();
             saveLocalPosts();
+            clearPostDraft(false);
             document.getElementById('new-post-form').reset();
+            updateCharCount('post-title', 'post-title-count', 100);
+            updateCharCount('post-content', 'post-content-count', 1000);
             closeNewPostModal();
             renderPosts();
             showToast('みんなの掲示板に新しい付箋を貼りました！');
@@ -2040,6 +2658,7 @@
             cancelDeletePost();
             cancelReportPost();
             closeEditPostBox();
+            restoreAnswerDraft(postId);
             const ansAlert = document.getElementById('answer-guard-alert');
             if (ansAlert) ansAlert.classList.add('hidden');
             renderDetailModal(post);
@@ -2193,6 +2812,8 @@
                 listEl.innerHTML = sortedAnswers.map(ans => {
                     const canDelAns = canDeleteAnswer(ans.id);
                     const canSelectBest = hasManageAuth && !ans.isAi;
+                    const isAnsLiked = myAnswerLikes.has(ans.id);
+                    const ansLikes = Number(ans.likes || 0);
                     let cardStyle = 'bg-amber-50/70 border-amber-200/80';
                     if (ans.isBest) {
                         cardStyle = 'bg-gradient-to-r from-amber-100/95 to-yellow-50 border-2 border-amber-400 shadow-sm';
@@ -2213,8 +2834,18 @@
                                     ${ans.isAi ? '<i class="fa-solid fa-robot"></i>' : '<i class="fa-solid fa-heart text-rose-400"></i>'}
                                     ${escapeHtml(ans.author)}
                                 </span>
-                                <div class="flex items-center gap-2">
+                                <div class="flex items-center gap-2 flex-wrap">
                                     <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(ans.createdAt)}</span>
+                                    <button
+                                        type="button"
+                                        onclick="toggleAnswerLike('${escapeHtml(ans.id)}', event)"
+                                        title="このアドバイスにありがとう！"
+                                        class="${isAnsLiked ? 'bg-emerald-200 ring-2 ring-emerald-400 text-emerald-900' : 'bg-white/90 hover:bg-emerald-50 text-slate-600 border border-slate-200'} text-[11px] font-extrabold px-2 py-0.5 rounded-full transition-all active:scale-90 cursor-pointer inline-flex items-center gap-1"
+                                    >
+                                        <span>👍</span>
+                                        <span>ありがとう</span>
+                                        <span>${ansLikes}</span>
+                                    </button>
                                     ${canSelectBest ? `
                                         <button
                                             type="button"
@@ -2262,7 +2893,7 @@
             renderPosts();
             showToast(nextState ? '👑 ベストアンサーに選びました！' : 'ベストアンサーを解除しました');
 
-            await updatePostInSupabase(post.id, { answers: post.answers });
+            await updatePostInSupabase(post.id, { answers: buildAnswersPayload(post) });
         }
 
         // 🗑️ 返信コメントの個別削除
@@ -2312,6 +2943,8 @@
             if (!post || !canManagePost(post.id)) return;
             document.getElementById('edit-post-title').value = post.title;
             document.getElementById('edit-post-content').value = post.content;
+            updateCharCount('edit-post-title', 'edit-title-count', 100);
+            updateCharCount('edit-post-content', 'edit-content-count', 1000);
             const errBox = document.getElementById('edit-guard-alert');
             if (errBox) errBox.classList.add('hidden');
             document.getElementById('detail-edit-box').classList.remove('hidden');
@@ -2400,7 +3033,12 @@
             saveLocalPosts();
             renderDetailModal(post);
             renderPosts();
-            showToast(post.solved ? '「解決済み」にしました！' : '「受付中」に戻しました');
+            if (post.solved) {
+                launchConfetti(75);
+                showToast('🎉 解決おめでとう！よく頑張ったね！');
+            } else {
+                showToast('「受付中」に戻しました');
+            }
 
             await updatePostInSupabase(post.id, { solved: post.solved });
         }
@@ -2459,6 +3097,11 @@
                 saveSeenCounts();
             }
             input.value = '';
+            delete answerDrafts[post.id];
+            safeSetStorage(ANSWER_DRAFTS_KEY, JSON.stringify(answerDrafts));
+            const draftNotice = document.getElementById('answer-draft-notice');
+            if (draftNotice) draftNotice.classList.add('hidden');
+            updateCharCount('answer-input', 'answer-input-count', 600);
             saveLocalPosts();
             renderDetailModal(post);
             renderPosts();
@@ -2709,7 +3352,8 @@
         }
 
         function cancelDeletePost() {
-            document.getElementById('delete-confirm-bar').classList.add('hidden');
+            const bar = document.getElementById('delete-confirm-bar');
+            if (bar) bar.classList.add('hidden');
         }
 
         async function confirmDeletePost() {
@@ -2728,6 +3372,10 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             loadLocalState();
+            initStreak();
+            renderCountdown();
+            renderTodos();
+            updateTimerSoundBtn();
             initOmikuji();
             renderPosts();
             fetchPosts(false);
