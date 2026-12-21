@@ -470,9 +470,6 @@
                                 <option value="unanswered">🙋 回答待ち優先</option>
                                 <option value="empathy">👍 わかる！が多い順</option>
                             </select>
-                        </div>
-                    </div>
-
                     <!-- 🥠 今日のお勉強おみくじ（和紙風マステで留めたカード） -->
                     <div id="omikuji-card" class="pinned-card bg-[#fffdf7] border-2 border-amber-300 rounded-2xl p-4 pt-5 text-center relative transition-all">
                         <span class="washi-tape washi-amber w-16 h-4 -top-2 left-1/2 -translate-x-1/2 rotate-1" aria-hidden="true"></span>
@@ -506,12 +503,11 @@
                         <!-- カスタム時間入力 -->
                         <div class="flex items-center justify-center gap-2 mb-3">
                             <input type="number" id="custom-timer-min" min="1" max="999" placeholder="分" class="w-16 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold text-center focus:border-emerald-600 focus:outline-none">
-                        <div class="flex items-center justify-center gap-2">
-                            <button id="timer-toggle-btn" onclick="toggleTimer()" class="bg-[#0e8a6b] hover:bg-[#0a6e55] text-white text-xs font-bold px-4 py-1.5 rounded-full flex-1 transition-colors cursor-pointer">スタート</button>
-                            <button onclick="resetTimer()" title="タイマーをリセット" class="timer-sub-btn bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-full shrink-0 transition-colors cursor-pointer"><i class="fa-solid fa-rotate-right"></i></button>
+                            <button onclick="setCustomTimer()" class="timer-sub-btn text-xs font-extrabold px-3 py-1 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer">設定</button>
                         </div>
-                    </div>
-
+                        <div class="flex justify-center gap-2">
+                            <button id="timer-toggle-btn" onclick="toggleTimer()" class="bg-[#0e8a6b] hover:bg-[#0a6e55] text-white text-xs font-bold px-4 py-1.5 rounded-full flex-1 transition-colors cursor-pointer">スタート</button>
+                            <button onclick="resetTimer()" class="timer-sub-btn bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer"><i class="fa-solid fa-rotate-right"></i></button>
                     <!-- ⏳ 自分だけの目標カウントダウン（日めくりカレンダー風） -->
                     <div class="pinned-card relative bg-[#fffdf9] border-2 border-sky-300 rounded-2xl p-4 pt-5 text-center">
                         <span class="washi-tape washi-sky w-16 h-4 -top-2 left-1/2 -translate-x-1/2 -rotate-1" aria-hidden="true"></span>
@@ -733,17 +729,18 @@
                     </div>
 
                     <div class="pt-1 sm:pt-0">
-                        <label for="post-icon" class="block text-xs font-extrabold text-slate-700 mb-1">ぷちアイコン（任意）</label>
+                        <label for="post-icon" class="block text-xs font-extrabold text-slate-700 mb-1">教科ぷちアイコン（任意）</label>
                         <select id="post-icon" onchange="savePostDraft()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700 focus:border-emerald-600 focus:outline-none bg-white cursor-pointer">
                             <option value="">なし</option>
-                            <option value="🐶">🐶 イヌ</option>
-                            <option value="🐱">🐱 ネコ</option>
-                            <option value="🐻">🐻 クマ</option>
-                            <option value="🐧">🐧 ペンギン</option>
-                            <option value="🍎">🍎 りんご</option>
-                            <option value="⚽️">⚽️ サッカー</option>
-                            <option value="📚">📚 ほん</option>
-                            <option value="🎵">🎵 おんぷ</option>
+                            <option value="📖 国語">📖 国語</option>
+                            <option value="📐 数学">📐 数学</option>
+                            <option value="🔤 英語">🔤 英語</option>
+                            <option value="🔬 理科">🔬 理科</option>
+                            <option value="🌍 社会">🌍 社会</option>
+                            <option value="🎵 音楽">🎵 音楽</option>
+                            <option value="🎨 美術">🎨 美術</option>
+                            <option value="🏃 保体">🏃 保体（保健体育）</option>
+                            <option value="🛠️ 技家">🛠️ 技家（技術・家庭）</option>
                         </select>
                     </div>
                 </div>
@@ -960,16 +957,17 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <label for="answer-input" class="text-xs font-extrabold text-slate-700">優しいアドバイスを送る</label>
                         <div class="flex items-center gap-1.5">
-                            <select id="answer-icon" title="ぷちアイコン（任意）" class="rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer">
+                            <select id="answer-icon" title="教科ぷちアイコン（任意）" class="rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer">
                                 <option value="">無</option>
-                                <option value="🐶">🐶</option>
-                                <option value="🐱">🐱</option>
-                                <option value="🐻">🐻</option>
-                                <option value="🐧">🐧</option>
-                                <option value="🍎">🍎</option>
-                                <option value="⚽️">⚽️</option>
-                                <option value="📚">📚</option>
-                                <option value="🎵">🎵</option>
+                                <option value="📖 国語">📖 国語</option>
+                                <option value="📐 数学">📐 数学</option>
+                                <option value="🔤 英語">🔤 英語</option>
+                                <option value="🔬 理科">🔬 理科</option>
+                                <option value="🌍 社会">🌍 社会</option>
+                                <option value="🎵 音楽">🎵 音楽</option>
+                                <option value="🎨 美術">🎨 美術</option>
+                                <option value="🏃 保体">🏃 保体</option>
+                                <option value="🛠️ 技家">🛠️ 技家</option>
                             </select>
                             <select id="answer-author" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer">
                                 <option value="中学1年生">中学1年生より</option>
@@ -1123,6 +1121,32 @@
             grid:     { bg: 'note-pattern-grid', headerBg: 'bg-slate-100', rotate: '-rotate-1', pin: 'bg-blue-500' },
             dots:     { bg: 'note-pattern-dots', headerBg: 'bg-[#ffe4ec]', rotate: 'rotate-1',  pin: 'bg-pink-500' }
         };
+
+        // 教科ぷちアイコンの配色定義（全9教科・定番ノート風カラー）
+        const SUBJECT_ICON_STYLES = {
+            '📖 国語': 'bg-rose-100 text-rose-700 border-rose-300',
+            '📐 数学': 'bg-blue-100 text-blue-700 border-blue-300',
+            '🔤 英語': 'bg-purple-100 text-purple-700 border-purple-300',
+            '🔬 理科': 'bg-emerald-100 text-emerald-700 border-emerald-300',
+            '🌍 社会': 'bg-amber-100 text-amber-800 border-amber-300',
+            '🎵 音楽': 'bg-pink-100 text-pink-700 border-pink-300',
+            '🎨 美術': 'bg-fuchsia-100 text-fuchsia-700 border-fuchsia-300',
+            '🏃 保体': 'bg-sky-100 text-sky-700 border-sky-300',
+            '🛠️ 技家': 'bg-teal-100 text-teal-700 border-teal-300'
+        };
+
+        // 教科ぷちアイコン付きの学年・投稿者表記をカラーバッジ付きHTMLに整形（従来の投稿やアイコンもそのまま表示）
+        function formatAuthorWithSubject(rawText, fallbackIconHtml = '') {
+            const text = String(rawText || '');
+            for (const [token, badgeClass] of Object.entries(SUBJECT_ICON_STYLES)) {
+                if (text === token || text.startsWith(token + ' ')) {
+                    const rest = text.slice(token.length).trim();
+                    const badgeHtml = `<span class="${badgeClass} border text-[10px] font-extrabold px-1.5 py-0.5 rounded-full inline-flex items-center gap-0.5 shrink-0 leading-none">${escapeHtml(token)}</span>`;
+                    return rest ? `${badgeHtml}<span class="truncate">${escapeHtml(rest)}</span>` : badgeHtml;
+                }
+            }
+            return `${fallbackIconHtml}<span class="truncate">${escapeHtml(text)}</span>`;
+        }
 
         // この端末で押したリアクション＆自分が貼った付箋ID・返信ID・保存・通報・投票管理
         const myReactions = {
@@ -1746,7 +1770,12 @@
                 if (document.getElementById('post-category') && draft.category) document.getElementById('post-category').value = draft.category;
                 if (document.getElementById('post-target') && draft.target) document.getElementById('post-target').value = draft.target;
                 if (document.getElementById('post-grade') && draft.grade) document.getElementById('post-grade').value = draft.grade;
-                if (document.getElementById('post-icon')) document.getElementById('post-icon').value = draft.icon || '';
+                const iconEl = document.getElementById('post-icon');
+                if (iconEl) {
+                    // 以前の下書き（動物アイコン等）が残っていた場合は空欄へ安全に戻す
+                    const savedIcon = draft.icon || '';
+                    iconEl.value = Array.from(iconEl.options).some(opt => opt.value === savedIcon) ? savedIcon : '';
+                }
                 if (document.getElementById('post-urgent')) document.getElementById('post-urgent').checked = Boolean(draft.urgent);
                 if (draft.color) {
                     const radio = document.querySelector(`input[name="noteColor"][value="${draft.color}"]`);
@@ -2619,9 +2648,8 @@
 
                         <div class="pt-3 border-t border-black/10 flex flex-col gap-2 text-xs">
                             <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-1 text-slate-700 font-bold min-w-0">
-                                    <i class="fa-solid fa-user-pen text-slate-500 shrink-0 text-[11px]"></i>
-                                    <span class="truncate text-[11px]">${escapeHtml(post.grade)}</span>
+                                <div class="flex items-center gap-1 text-slate-700 font-bold min-w-0 text-[11px]">
+                                    ${formatAuthorWithSubject(post.grade, '<i class="fa-solid fa-user-pen text-slate-500 shrink-0 text-[11px]"></i>')}
                                     <span class="text-slate-400 shrink-0">・</span>
                                     <span class="text-[10px] text-slate-500 font-medium shrink-0 tabular-nums">${escapeHtml(post.createdAt)}</span>
                                 </div>
@@ -2993,7 +3021,7 @@
                 }
             }
 
-            document.getElementById('detail-grade').innerHTML = `<i class="fa-solid fa-user-pen"></i> ${escapeHtml(post.grade)} ・ ${escapeHtml(post.createdAt)}`;
+            document.getElementById('detail-grade').innerHTML = `${formatAuthorWithSubject(post.grade, '<i class="fa-solid fa-user-pen"></i>')}<span>・ ${escapeHtml(post.createdAt)}</span>`;
             ['empathy', 'cheer', 'insight', 'thanks', 'fire'].forEach(type => {
                 const countEl = document.getElementById(`detail-${type}-count`);
                 const btnEl = document.getElementById(`detail-${type}-btn`);
@@ -3038,9 +3066,11 @@
                                 </div>
                             ` : ''}
                             <div class="flex items-center justify-between gap-2 mb-1.5 text-xs flex-wrap">
-                                <span class="font-extrabold ${ans.isAi ? 'text-indigo-700' : 'text-emerald-800'} flex items-center gap-1.5">
-                                    ${ans.isAi ? '<i class="fa-solid fa-robot"></i>' : '<i class="fa-solid fa-heart text-rose-400"></i>'}
-                                    ${escapeHtml(ans.author)}
+                                <span class="font-extrabold ${ans.isAi ? 'text-indigo-700' : 'text-emerald-800'} flex items-center gap-1.5 min-w-0">
+                                    ${ans.isAi
+                                        ? `<i class="fa-solid fa-robot"></i><span class="truncate">${escapeHtml(ans.author)}</span>`
+                                        : formatAuthorWithSubject(ans.author, '<i class="fa-solid fa-heart text-rose-400 shrink-0"></i>')
+                                    }
                                 </span>
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(ans.createdAt)}</span>
